@@ -78,16 +78,16 @@
 
       <!-- Main Tabs -->
       <nav class="flex items-center bg-[#EFECE6] p-1 rounded-xl gap-1 order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-start">
-        <button id="nav-habits" type="button" data-tab="habits" class="nav-tab flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-1.5 tab-active">
-          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+        <button id="nav-habits" type="button" data-tab="habits" class="nav-tab flex-1 sm:flex-none px-2 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center justify-center gap-1 sm:gap-1.5 tab-active">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>养成习惯</span>
         </button>
-        <button id="nav-timelog" type="button" data-tab="timelog" class="nav-tab flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-1.5 tab-inactive">
-          <i data-lucide="clock" class="w-4 h-4"></i>
+        <button id="nav-timelog" type="button" data-tab="timelog" class="nav-tab flex-1 sm:flex-none px-2 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center justify-center gap-1 sm:gap-1.5 tab-inactive">
+          <i data-lucide="clock" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>时间记录</span>
         </button>
-        <button id="nav-stats" type="button" data-tab="stats" class="nav-tab flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-1.5 tab-inactive">
-          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+        <button id="nav-stats" type="button" data-tab="stats" class="nav-tab flex-1 sm:flex-none px-2 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition flex items-center justify-center gap-1 sm:gap-1.5 tab-inactive">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
           <span>统计洞察</span>
         </button>
       </nav>
@@ -1014,6 +1014,10 @@
             const completed = Array.isArray(entry?.completedStages) ? entry.completedStages : [];
             const stages = (habit.stages || [10, 20, 30]).slice().sort((a, b) => a - b);
             const nextStage = stages.find(s => !completed.includes(s));
+            const lastStage = stages[stages.length - 1] || 10;
+            const prevStage = stages.length >= 2 ? stages[stages.length - 2] : 0;
+            const stepDelta = Math.max(5, (lastStage - prevStage) || 10);
+            const extendStage = lastStage + stepDelta;
             const todayMins = getHabitMinutesForDate(habit, dateStr);
             const stats = computeHabitStats(habit);
 
@@ -1071,15 +1075,17 @@
                     </div>
                     ${nextStage ? `
                       <button type="button" data-action="complete-next-stage" data-habit-id="${habit.id}" data-stage="${nextStage}"
-                        class="px-3.5 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0 shadow-xs">
+                        class="px-3.5 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0 shadow-xs whitespace-nowrap">
                         <i data-lucide="check" class="w-3.5 h-3.5"></i>
                         <span>完成 ${nextStage}min</span>
                       </button>
                     ` : `
-                      <span class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1 shrink-0">
-                        <i data-lucide="award" class="w-3.5 h-3.5"></i>
-                        <span>已通关</span>
-                      </span>
+                      <button type="button" data-action="extend-next-stage" data-habit-id="${habit.id}" data-stage="${extendStage}"
+                        class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1 shrink-0 shadow-xs whitespace-nowrap"
+                        title="自动追加并完成下一档阶梯">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>继续 ${extendStage}min</span>
+                      </button>
                     `}
                   </div>
 
@@ -1857,6 +1863,17 @@
 
         if (action === 'toggle-stage' || action === 'complete-next-stage') {
           toggleHabitStage(habitId, Number(btn.dataset.stage));
+        } else if (action === 'extend-next-stage') {
+          const habit = state.habits.find(h => h.id === habitId);
+          const nextStageNum = Number(btn.dataset.stage);
+          if (habit && nextStageNum > 0) {
+            if (!Array.isArray(habit.stages)) habit.stages = [10, 20, 30];
+            if (!habit.stages.includes(nextStageNum)) {
+              habit.stages.push(nextStageNum);
+              habit.stages.sort((a, b) => a - b);
+            }
+            toggleHabitStage(habitId, nextStageNum);
+          }
         } else if (action === 'toggle-boolean') {
           const dayLog = ensureDayLog(ui.selectedDate);
           const cur = Boolean(dayLog[habitId]?.done);

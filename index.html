@@ -1,0 +1,2102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>节律 · 习惯养成与时间记录</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: #F8F7F4;
+      color: #1C1917;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card-surface {
+      background: #FFFFFF;
+      border: 1px solid #E7E5E0;
+      box-shadow: 0 1px 2px rgba(28, 25, 23, 0.03);
+    }
+    .tab-active {
+      background-color: #1C1917;
+      color: #FFFFFF;
+    }
+    .tab-inactive {
+      color: #57534E;
+    }
+    .tab-inactive:hover {
+      background-color: #F1EFEA;
+      color: #1C1917;
+    }
+    .stage-pill {
+      transition: all 0.15s ease;
+    }
+    .stage-pill:active {
+      transform: scale(0.96);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6D3CD;
+      border-radius: 9999px;
+    }
+    .toast-enter {
+      animation: toastSlide 0.25s ease-out forwards;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-[#F8F7F4]/90 backdrop-blur-md border-b border-[#E7E5E0]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-[#1C1917] text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-stone-900 leading-tight">节律手账</h1>
+          <p class="text-[11px] text-stone-500 hidden sm:block">阶梯习惯 · 时间分布 · 专注与娱乐统计</p>
+        </div>
+      </div>
+
+      <!-- Main Tabs -->
+      <nav class="flex items-center bg-[#EFECE6] p-1 rounded-xl gap-1 order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-start">
+        <button id="nav-habits" type="button" data-tab="habits" class="nav-tab flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-1.5 tab-active">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>养成习惯</span>
+        </button>
+        <button id="nav-timelog" type="button" data-tab="timelog" class="nav-tab flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-1.5 tab-inactive">
+          <i data-lucide="clock" class="w-4 h-4"></i>
+          <span>时间记录</span>
+        </button>
+        <button id="nav-stats" type="button" data-tab="stats" class="nav-tab flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center justify-center gap-1.5 tab-inactive">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>统计洞察</span>
+        </button>
+      </nav>
+
+      <!-- Settings / Data Button -->
+      <div class="flex items-center gap-2 order-2 sm:order-3">
+        <button id="btn-open-categories" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:bg-stone-200/70 transition flex items-center gap-1.5 border border-stone-200 bg-white">
+          <i data-lucide="tags" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">分类管理</span>
+        </button>
+        <button id="btn-open-backup" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:bg-stone-200/70 transition flex items-center gap-1.5 border border-stone-200 bg-white">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">数据备份</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- ==================== TAB 1: 养成习惯 ==================== -->
+    <section id="view-habits" class="space-y-6">
+      <!-- Date Control & Daily Quick KPIs -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="habit-prev-day" type="button" class="w-9 h-9 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 flex items-center justify-center text-stone-700 transition" title="前一天">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <div class="relative">
+            <input id="habit-date-input" type="date" class="px-3 py-1.5 rounded-xl border border-stone-200 bg-white text-sm font-semibold text-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-800" />
+          </div>
+          <button id="habit-next-day" type="button" class="w-9 h-9 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 flex items-center justify-center text-stone-700 transition" title="后一天">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+          <button id="habit-today-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">
+            回到今天
+          </button>
+          <span id="habit-date-weekday" class="text-xs font-medium text-stone-500 ml-1"></span>
+        </div>
+
+        <div id="habit-daily-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 lg:gap-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Section 1A: 阶梯计时任务 -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-stone-900 flex items-center gap-2">
+              <span>阶梯进阶任务</span>
+              <span class="text-xs font-normal text-stone-500 bg-stone-200/70 px-2 py-0.5 rounded-full">完成当前阶梯自动进入下一档</span>
+            </h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="habit-filter-category" class="text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 focus:outline-none">
+              <option value="all">全部分类</option>
+            </select>
+            <button id="btn-add-tiered-habit" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>新建阶梯任务</span>
+            </button>
+          </div>
+        </div>
+        <div id="tiered-habits-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Tiered habit cards rendered here -->
+        </div>
+      </div>
+
+      <!-- Section 1B: 非计时习惯 -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-stone-900 flex items-center gap-2">
+              <span>非计时习惯</span>
+              <span class="text-xs font-normal text-stone-500 bg-stone-200/70 px-2 py-0.5 rounded-full">打卡 / 计次习惯</span>
+            </h2>
+          </div>
+          <button id="btn-add-nontimed-habit" type="button" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>新建非计时习惯</span>
+          </button>
+        </div>
+        <div id="nontimed-habits-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <!-- Non-timed habit cards rendered here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 时间记录 ==================== -->
+    <section id="view-timelog" class="hidden space-y-6">
+      <!-- Top Row: Live Timer + Quick Manual Entry -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Live Timer Card -->
+        <div class="lg:col-span-5 card-surface rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+                <i data-lucide="timer" class="w-4 h-4 text-indigo-600"></i>
+                <span>专注计时器</span>
+              </h2>
+              <span id="timer-status-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">待机</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 mb-4">
+              <input id="timer-task-name" type="text" placeholder="正在做什么？如：专业阅读" class="px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" list="task-suggestions" />
+              <select id="timer-category-select" class="px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-800"></select>
+            </div>
+            <div class="text-center py-3 bg-[#F8F7F4] rounded-xl border border-stone-200/80 mb-4">
+              <div id="timer-display" class="text-4xl font-bold tracking-wider font-mono text-stone-900">00:00:00</div>
+              <p class="text-[11px] text-stone-500 mt-1">保存时自动按分钟计入当前所选日期</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="timer-toggle-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-sm font-medium transition flex items-center justify-center gap-1.5">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span>开始计时</span>
+            </button>
+            <button id="timer-save-btn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition disabled:opacity-40" disabled>
+              保存
+            </button>
+            <button id="timer-reset-btn" type="button" class="px-3 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 text-sm transition" title="重置">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Manual Log Card -->
+        <div class="lg:col-span-7 card-surface rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-teal-600"></i>
+                <span>快速补录时间</span>
+              </h2>
+              <span class="text-[11px] text-stone-500">阶梯任务打卡会自动同步，此处用于补充其他活动</span>
+            </div>
+            <form id="quick-log-form" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input id="log-task-input" type="text" required placeholder="项目名称（如：论文写作）" list="task-suggestions" class="px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+                <select id="log-category-select" class="px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-800"></select>
+                <input id="log-date-input" type="date" required class="px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-800" />
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center border border-stone-200 rounded-xl overflow-hidden bg-white">
+                  <input id="log-minutes-input" type="number" min="1" max="1440" value="30" required class="w-20 px-3 py-2 text-sm font-semibold text-stone-900 focus:outline-none" />
+                  <span class="px-2.5 py-2 text-xs text-stone-500 bg-stone-50 border-l border-stone-200">分钟</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-quick-min="10" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">10m</button>
+                  <button type="button" data-quick-min="20" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">20m</button>
+                  <button type="button" data-quick-min="30" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">30m</button>
+                  <button type="button" data-quick-min="45" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">45m</button>
+                  <button type="button" data-quick-min="60" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">60m</button>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <input id="log-note-input" type="text" placeholder="备注（可选，例如：读完第3章）" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+                <button type="submit" class="px-5 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-sm font-medium transition whitespace-nowrap">
+                  记录时间
+                </button>
+              </div>
+            </form>
+          </div>
+          <datalist id="task-suggestions"></datalist>
+        </div>
+      </div>
+
+      <!-- Period Switcher (Day / Week / Month) -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
+          <div class="flex items-center gap-1 bg-[#EFECE6] p-1 rounded-xl w-fit">
+            <button type="button" data-period="day" class="timelog-period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition tab-active">按天</button>
+            <button type="button" data-period="week" class="timelog-period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition tab-inactive">按周</button>
+            <button type="button" data-period="month" class="timelog-period-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition tab-inactive">按月</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="timelog-prev-period" type="button" class="w-8 h-8 rounded-lg border border-stone-200 hover:bg-stone-100 flex items-center justify-center text-stone-700">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span id="timelog-period-label" class="text-sm font-bold text-stone-800 min-w-[140px] text-center"></span>
+            <button id="timelog-next-period" type="button" class="w-8 h-8 rounded-lg border border-stone-200 hover:bg-stone-100 flex items-center justify-center text-stone-700">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Period Summary Metrics -->
+        <div id="timelog-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <!-- Two Columns: Per-Item Time Distribution & Detailed Log List -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-1">
+          <!-- Left: Time Spent by Item -->
+          <div class="lg:col-span-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-stone-900">各项目耗时分布</h3>
+              <span id="timelog-item-count" class="text-xs text-stone-500"></span>
+            </div>
+            <div id="timelog-item-breakdown" class="space-y-3"></div>
+          </div>
+
+          <!-- Right: Chronological Entries -->
+          <div class="lg:col-span-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-stone-900">时间明细记录</h3>
+              <select id="timelog-filter-cat" class="text-xs px-2.5 py-1 rounded-lg border border-stone-200 bg-white text-stone-700">
+                <option value="all">全部分类</option>
+              </select>
+            </div>
+            <div id="timelog-entries-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 统计洞察 ==================== -->
+    <section id="view-stats" class="hidden space-y-6">
+      <!-- Range Selector -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-stone-900">学习与有意识娱乐 · 习惯坚持总览</h2>
+          <p class="text-xs text-stone-500 mt-0.5">按分类透视每日时间投入，追踪阶梯完成天数与弹性坚持纪录</p>
+        </div>
+        <div class="flex items-center gap-1 bg-[#EFECE6] p-1 rounded-xl">
+          <button type="button" data-range="7" class="stats-range-btn px-3 py-1.5 rounded-lg text-xs font-medium transition tab-active">近7天</button>
+          <button type="button" data-range="30" class="stats-range-btn px-3 py-1.5 rounded-lg text-xs font-medium transition tab-inactive">近30天</button>
+          <button type="button" data-range="month" class="stats-range-btn px-3 py-1.5 rounded-lg text-xs font-medium transition tab-inactive">本月</button>
+          <button type="button" data-range="all" class="stats-range-btn px-3 py-1.5 rounded-lg text-xs font-medium transition tab-inactive">全部</button>
+        </div>
+      </div>
+
+      <!-- Category Highlight Cards (学习 / 有意识娱乐 / 其他) -->
+      <div id="stats-category-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Daily Stacked Bar Chart (Study vs Conscious Entertainment) -->
+        <div class="lg:col-span-8 card-surface rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-stone-900">每日分类时长趋势</h3>
+              <p class="text-xs text-stone-500">直观对比每天「学习」与「有意识娱乐」的时间投入（分钟）</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-daily-category"></canvas>
+          </div>
+        </div>
+
+        <!-- Category Share Doughnut -->
+        <div class="lg:col-span-4 card-surface rounded-2xl p-5">
+          <div class="mb-4">
+            <h3 class="text-sm font-bold text-stone-900">分类时间占比</h3>
+            <p class="text-xs text-stone-500">当前统计区间内各分类总时长比例</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-category-share"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-Task Horizontal Bar Chart -->
+      <div class="card-surface rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-sm font-bold text-stone-900">各任务累计耗时排行</h3>
+            <p class="text-xs text-stone-500">当前统计区间内每项任务的总投入时间（分钟）</p>
+          </div>
+        </div>
+        <div class="relative h-64">
+          <canvas id="chart-task-bar"></canvas>
+        </div>
+      </div>
+
+      <!-- Habit & Tier Completion Table -->
+      <div class="card-surface rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-stone-900">习惯养成与阶梯完成统计表</h3>
+            <p class="text-xs text-stone-500 mt-0.5">
+              「最长坚持（中断≤1天）」规则：允许偶尔间断1天，只要不连续缺席2天即视为持续坚持，统计该段内实际完成天数
+            </p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr class="border-b border-stone-200 text-xs text-stone-500">
+                <th class="py-2.5 pr-4 font-medium">任务 / 习惯</th>
+                <th class="py-2.5 px-3 font-medium">分类</th>
+                <th class="py-2.5 px-3 font-medium">各阶梯完成天数</th>
+                <th class="py-2.5 px-3 font-medium text-right">总完成天数</th>
+                <th class="py-2.5 px-3 font-medium text-right">当前连续</th>
+                <th class="py-2.5 pl-3 font-medium text-right">最长坚持(中断≤1天)</th>
+              </tr>
+            </thead>
+            <tbody id="stats-habits-tbody" class="divide-y divide-stone-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 30-Day Habit Heatmap -->
+      <div class="card-surface rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-stone-900">近30天打卡日历</h3>
+            <p class="text-xs text-stone-500">颜色越深代表当天完成的阶梯越多或习惯完成度越高</p>
+          </div>
+          <select id="heatmap-habit-select" class="text-xs px-3 py-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 focus:outline-none">
+            <option value="all">全部习惯汇总</option>
+          </select>
+        </div>
+        <div id="stats-heatmap-grid" class="grid grid-cols-6 sm:grid-cols-10 gap-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Habit Add / Edit Modal -->
+  <div id="modal-habit" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-stone-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-habit-title" class="text-base font-bold text-stone-900">新建习惯任务</h3>
+        <button type="button" data-close-modal="modal-habit" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="habit-form" class="space-y-4">
+        <input id="habit-form-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-medium text-stone-700 mb-1">任务类型</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="habitType" value="tiered" class="peer sr-only" checked />
+              <div class="text-center py-2 px-2 rounded-xl border border-stone-200 text-xs font-medium peer-checked:bg-stone-900 peer-checked:text-white peer-checked:border-stone-900 transition">阶梯计时</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="habitType" value="boolean" class="peer sr-only" />
+              <div class="text-center py-2 px-2 rounded-xl border border-stone-200 text-xs font-medium peer-checked:bg-stone-900 peer-checked:text-white peer-checked:border-stone-900 transition">打卡型</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="habitType" value="count" class="peer sr-only" />
+              <div class="text-center py-2 px-2 rounded-xl border border-stone-200 text-xs font-medium peer-checked:bg-stone-900 peer-checked:text-white peer-checked:border-stone-900 transition">计次型</div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-stone-700 mb-1">任务 / 习惯名称</label>
+          <input id="habit-form-name" type="text" required placeholder="例如：看抖音视频 / 专业阅读 / 早睡" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-stone-700 mb-1">所属分类</label>
+          <select id="habit-form-category" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-800"></select>
+        </div>
+
+        <!-- Tiered-specific options -->
+        <div id="habit-tiered-fields" class="space-y-3 pt-1">
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1">阶梯分钟数（用逗号隔开，从小到大）</label>
+            <input id="habit-form-stages" type="text" placeholder="10, 20, 30" value="10, 20, 30" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+            <p class="text-[11px] text-stone-400 mt-1">例如填入 10, 20, 30：完成10min后自动解锁20min，再解锁30min</p>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1">时长统计方式</label>
+            <select id="habit-form-timemode" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none">
+              <option value="cumulative">累计里程碑（如10min→20min，当天总计20分钟）</option>
+              <option value="additive">分段叠加（如10min+20min，当天总计30分钟）</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Count-specific options -->
+        <div id="habit-count-fields" class="hidden grid grid-cols-2 gap-3 pt-1">
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1">每日目标次数</label>
+            <input id="habit-form-target" type="number" min="1" max="999" value="8" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1">单位</label>
+            <input id="habit-form-unit" type="text" value="杯" placeholder="杯 / 页 / 组" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-stone-100">
+          <button type="button" data-close-modal="modal-habit" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 hover:bg-stone-100">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#1C1917] hover:bg-stone-800 text-white">保存设置</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Categories Modal -->
+  <div id="modal-categories" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-stone-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-stone-900">分类管理</h3>
+        <button type="button" data-close-modal="modal-categories" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="categories-list" class="space-y-2 mb-4"></div>
+      <form id="category-add-form" class="flex items-center gap-2 pt-3 border-t border-stone-100">
+        <input id="cat-new-color" type="color" value="#E11D48" class="w-9 h-9 rounded-lg border border-stone-200 cursor-pointer p-0.5 bg-white" />
+        <input id="cat-new-name" type="text" required placeholder="新增分类名称（如：运动健康）" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs sm:text-sm font-medium">添加</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Backup / Sample Data Modal -->
+  <div id="modal-backup" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-stone-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-stone-900">数据备份与管理</h3>
+        <button type="button" data-close-modal="modal-backup" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-stone-500 leading-relaxed">
+        所有打卡与时间记录均自动保存在当前浏览器本地。你可以随时导出 JSON 备份文件，或在其他设备导入恢复。
+      </p>
+      <div class="grid grid-cols-1 gap-2.5">
+        <button id="btn-export-json" type="button" class="w-full py-2.5 px-4 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-sm font-medium flex items-center justify-center gap-2 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>导出 JSON 备份文件</span>
+        </button>
+        <label class="w-full py-2.5 px-4 rounded-xl border border-stone-300 hover:bg-stone-50 text-stone-800 text-sm font-medium flex items-center justify-center gap-2 cursor-pointer transition">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>导入 JSON 备份恢复</span>
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <div class="border-t border-stone-100 my-1"></div>
+        <button id="btn-load-demo" type="button" class="w-full py-2.5 px-4 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/70 text-indigo-700 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>载入近7天演示数据（预览多日趋势与连续坚持）</span>
+        </button>
+        <button id="btn-reset-initial" type="button" class="w-full py-2 px-4 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium transition">
+          恢复为 12月28日 初始记录
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal (replaces native confirm) -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-stone-200 space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-stone-900">确认操作</h3>
+      <p id="confirm-message" class="text-xs sm:text-sm text-stone-600"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 hover:bg-stone-100">取消</button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'jielv_habit_time_tracker_v1';
+      const DEFAULT_TODAY = '2026-12-28';
+
+      // ---------- Date Utilities (UTC-safe YYYY-MM-DD) ----------
+      function parseDateUTC(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return Date.UTC(y, m - 1, d);
+      }
+      function formatDateUTC(ts) {
+        const dt = new Date(ts);
+        const y = dt.getUTCFullYear();
+        const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const d = String(dt.getUTCDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      function addDays(dateStr, delta) {
+        return formatDateUTC(parseDateUTC(dateStr) + delta * 86400000);
+      }
+      function diffDays(a, b) {
+        return Math.round((parseDateUTC(b) - parseDateUTC(a)) / 86400000);
+      }
+      function getWeekdayLabel(dateStr) {
+        const names = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        return names[new Date(parseDateUTC(dateStr)).getUTCDay()];
+      }
+      function getWeekRange(dateStr) {
+        const dt = new Date(parseDateUTC(dateStr));
+        const day = dt.getUTCDay(); // 0=Sun .. 6=Sat
+        const diffToMon = day === 0 ? -6 : 1 - day;
+        const start = addDays(dateStr, diffToMon);
+        const end = addDays(start, 6);
+        return { start, end };
+      }
+      function getMonthRange(dateStr) {
+        const [y, m] = dateStr.split('-').map(Number);
+        const start = `${y}-${String(m).padStart(2, '0')}-01`;
+        const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        const end = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+        return { start, end, year: y, month: m };
+      }
+      function formatMinutes(min) {
+        const m = Math.round(Number(min) || 0);
+        if (m < 60) return `${m} 分钟`;
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        return rem === 0 ? `${h} 小时` : `${h} 小时 ${rem} 分`;
+      }
+      function formatMinutesShort(min) {
+        const m = Math.round(Number(min) || 0);
+        if (m < 60) return `${m}m`;
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        return rem === 0 ? `${h}h` : `${h}h${rem}m`;
+      }
+      function uid(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // ---------- Initial Grounded State (from user's 12月28日 FiiNote screenshot) ----------
+      function createInitialData() {
+        return {
+          categories: [
+            { id: 'cat_study', name: '学习', color: '#4F46E5', locked: true },
+            { id: 'cat_ent', name: '有意识娱乐', color: '#0D9488', locked: true },
+            { id: 'cat_health', name: '运动健康', color: '#E11D48', locked: false },
+            { id: 'cat_life', name: '日常习惯', color: '#D97706', locked: false }
+          ],
+          habits: [
+            { id: 'h_douyin', name: '看抖音视频', type: 'tiered', categoryId: 'cat_ent', stages: [10, 20, 30], timeMode: 'cumulative' },
+            { id: 'h_bilibili', name: '看B站视频', type: 'tiered', categoryId: 'cat_ent', stages: [10, 20, 30], timeMode: 'cumulative' },
+            { id: 'h_ebook', name: '读电子书', type: 'tiered', categoryId: 'cat_study', stages: [10, 20, 30, 60], timeMode: 'cumulative' },
+            { id: 'h_shousha', name: '手杀', type: 'tiered', categoryId: 'cat_ent', stages: [10, 20, 30], timeMode: 'cumulative' },
+            { id: 'h_oumei', name: '欧美剧/视频', type: 'tiered', categoryId: 'cat_ent', stages: [10, 20, 30], timeMode: 'cumulative' },
+            { id: 'h_movie', name: '看电影', type: 'tiered', categoryId: 'cat_ent', stages: [10, 20, 30, 60], timeMode: 'cumulative' },
+            { id: 'h_study_deep', name: '深度学习 / 阅读文献', type: 'tiered', categoryId: 'cat_study', stages: [15, 30, 60, 90], timeMode: 'cumulative' },
+            { id: 'h_sleep', name: '23:30前上床睡觉', type: 'boolean', categoryId: 'cat_life' },
+            { id: 'h_water', name: '每日喝水', type: 'count', categoryId: 'cat_health', target: 8, unit: '杯' },
+            { id: 'h_review', name: '睡前简要复盘', type: 'boolean', categoryId: 'cat_study' }
+          ],
+          // habitLogs[dateStr][habitId] = { completedStages: [10, 20] } | { done: true } | { count: 4 }
+          habitLogs: {
+            [DEFAULT_TODAY]: {
+              h_douyin: { completedStages: [10, 20] },
+              h_bilibili: { completedStages: [10, 20] },
+              h_ebook: { completedStages: [10] },
+              h_shousha: { completedStages: [10] },
+              h_oumei: { completedStages: [10] },
+              h_movie: { completedStages: [10] }
+            }
+          },
+          // Manual / timer time logs (synced habit logs are computed dynamically from habitLogs)
+          timeLogs: []
+        };
+      }
+
+      function createDemoData() {
+        const base = createInitialData();
+        // Add 6 prior days (Dec 22 - Dec 27) showing streaks & 1-day gap resilience
+        base.habitLogs['2026-12-22'] = {
+          h_douyin: { completedStages: [10, 20] },
+          h_bilibili: { completedStages: [10] },
+          h_ebook: { completedStages: [10, 20] },
+          h_study_deep: { completedStages: [15, 30, 60] },
+          h_sleep: { done: true },
+          h_water: { count: 8 }
+        };
+        base.habitLogs['2026-12-23'] = {
+          h_douyin: { completedStages: [10] },
+          h_bilibili: { completedStages: [10, 20] },
+          h_ebook: { completedStages: [10, 20, 30] },
+          h_movie: { completedStages: [10, 20, 30] },
+          h_study_deep: { completedStages: [15, 30] },
+          h_water: { count: 8 },
+          h_review: { done: true }
+        };
+        // Dec 24: intentionally skip h_douyin (1-day interruption) to showcase resilient streak!
+        base.habitLogs['2026-12-24'] = {
+          h_bilibili: { completedStages: [10] },
+          h_ebook: { completedStages: [10] },
+          h_shousha: { completedStages: [10, 20] },
+          h_study_deep: { completedStages: [15, 30, 60] },
+          h_sleep: { done: true },
+          h_water: { count: 6 }
+        };
+        base.habitLogs['2026-12-25'] = {
+          h_douyin: { completedStages: [10, 20, 30] },
+          h_bilibili: { completedStages: [10, 20] },
+          h_ebook: { completedStages: [10, 20] },
+          h_oumei: { completedStages: [10, 20] },
+          h_study_deep: { completedStages: [15, 30] },
+          h_sleep: { done: true },
+          h_water: { count: 8 },
+          h_review: { done: true }
+        };
+        base.habitLogs['2026-12-26'] = {
+          h_douyin: { completedStages: [10, 20] },
+          h_bilibili: { completedStages: [10] },
+          h_ebook: { completedStages: [10, 20, 30] },
+          h_movie: { completedStages: [10, 20] },
+          h_study_deep: { completedStages: [15, 30, 60] },
+          h_water: { count: 8 }
+        };
+        base.habitLogs['2026-12-27'] = {
+          h_douyin: { completedStages: [10] },
+          h_bilibili: { completedStages: [10, 20] },
+          h_ebook: { completedStages: [10, 20] },
+          h_shousha: { completedStages: [10] },
+          h_oumei: { completedStages: [10] },
+          h_study_deep: { completedStages: [15, 30] },
+          h_sleep: { done: true },
+          h_water: { count: 8 },
+          h_review: { done: true }
+        };
+        base.timeLogs = [
+          { id: uid('tl'), date: '2026-12-28', taskName: '整理读书笔记', categoryId: 'cat_study', minutes: 45, note: '梳理核心论点' },
+          { id: uid('tl'), date: '2026-12-27', taskName: '英语听力精听', categoryId: 'cat_study', minutes: 35, note: '' },
+          { id: uid('tl'), date: '2026-12-26', taskName: '散步拉伸', categoryId: 'cat_health', minutes: 30, note: '晚饭后散步' },
+          { id: uid('tl'), date: '2026-12-25', taskName: '整理资料卡片', categoryId: 'cat_study', minutes: 50, note: '' }
+        ];
+        return base;
+      }
+
+      // ---------- State Management ----------
+      let state = loadState();
+      let ui = {
+        activeTab: 'habits',
+        selectedDate: DEFAULT_TODAY,
+        habitCategoryFilter: 'all',
+        timelogPeriod: 'day', // 'day' | 'week' | 'month'
+        timelogAnchorDate: DEFAULT_TODAY,
+        timelogCatFilter: 'all',
+        statsRange: '7', // '7' | '30' | 'month' | 'all'
+        heatmapHabitId: 'all',
+        timer: {
+          running: false,
+          elapsedSec: 0,
+          intervalId: null
+        },
+        confirmCallback: null
+      };
+
+      let charts = {
+        dailyCategory: null,
+        categoryShare: null,
+        taskBar: null
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.habits) && Array.isArray(parsed.categories)) {
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // Ignore storage error in restricted environments
+        }
+        return createInitialData();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage error
+        }
+      }
+
+      function getCategory(catId) {
+        return state.categories.find(c => c.id === catId) || state.categories[0] || { id: 'cat_other', name: '未分类', color: '#78716C' };
+      }
+
+      // ---------- Core Calculations ----------
+      function getHabitMinutesForDate(habit, dateStr) {
+        if (habit.type !== 'tiered') return 0;
+        const entry = state.habitLogs[dateStr]?.[habit.id];
+        if (!entry || !Array.isArray(entry.completedStages) || entry.completedStages.length === 0) return 0;
+        if (habit.timeMode === 'additive') {
+          return entry.completedStages.reduce((sum, s) => sum + Number(s), 0);
+        }
+        // cumulative mode: highest completed stage represents total minutes reached
+        return Math.max(...entry.completedStages.map(Number));
+      }
+
+      function isHabitCompletedOnDate(habit, dateStr) {
+        const entry = state.habitLogs[dateStr]?.[habit.id];
+        if (!entry) return false;
+        if (habit.type === 'tiered') return Array.isArray(entry.completedStages) && entry.completedStages.length > 0;
+        if (habit.type === 'boolean') return Boolean(entry.done);
+        if (habit.type === 'count') return Number(entry.count || 0) >= Number(habit.target || 1);
+        return false;
+      }
+
+      function computeHabitStats(habit) {
+        const activeDates = [];
+        const tierCounts = {};
+        if (habit.type === 'tiered') {
+          (habit.stages || []).forEach(s => { tierCounts[s] = 0; });
+        }
+
+        Object.keys(state.habitLogs).forEach(dateStr => {
+          const entry = state.habitLogs[dateStr]?.[habit.id];
+          if (!entry) return;
+          if (habit.type === 'tiered') {
+            const stages = Array.isArray(entry.completedStages) ? entry.completedStages : [];
+            if (stages.length > 0) {
+              activeDates.push(dateStr);
+              stages.forEach(s => {
+                tierCounts[s] = (tierCounts[s] || 0) + 1;
+              });
+            }
+          } else if (habit.type === 'boolean' && entry.done) {
+            activeDates.push(dateStr);
+          } else if (habit.type === 'count' && Number(entry.count || 0) >= Number(habit.target || 1)) {
+            activeDates.push(dateStr);
+          }
+        });
+
+        activeDates.sort();
+        const totalDays = activeDates.length;
+
+        // Current strict consecutive streak (anchored to ui.selectedDate or DEFAULT_TODAY)
+        const anchor = ui.selectedDate > DEFAULT_TODAY ? ui.selectedDate : DEFAULT_TODAY;
+        const dateSet = new Set(activeDates);
+        let currentStreak = 0;
+        let cursor = dateSet.has(anchor) ? anchor : (dateSet.has(addDays(anchor, -1)) ? addDays(anchor, -1) : null);
+        while (cursor && dateSet.has(cursor)) {
+          currentStreak++;
+          cursor = addDays(cursor, -1);
+        }
+
+        // Longest strict streak & Longest resilient streak (gap <= 1 missed day -> diffDays <= 2)
+        let longestStrict = 0;
+        let runStrict = 0;
+        let longestResilient = 0;
+        let runResilient = 0;
+
+        for (let i = 0; i < activeDates.length; i++) {
+          if (i === 0) {
+            runStrict = 1;
+            runResilient = 1;
+          } else {
+            const d = diffDays(activeDates[i - 1], activeDates[i]);
+            runStrict = (d === 1) ? runStrict + 1 : 1;
+            runResilient = (d <= 2) ? runResilient + 1 : 1;
+          }
+          if (runStrict > longestStrict) longestStrict = runStrict;
+          if (runResilient > longestResilient) longestResilient = runResilient;
+        }
+
+        return {
+          totalDays,
+          currentStreak,
+          longestStrict,
+          longestResilient,
+          tierCounts,
+          activeDates
+        };
+      }
+
+      // Unified time entries combining synced tiered habits + manual timeLogs
+      function getAllTimeEntries() {
+        const entries = [];
+        // 1. Synced from tiered habits
+        Object.keys(state.habitLogs).forEach(dateStr => {
+          const dayLog = state.habitLogs[dateStr] || {};
+          state.habits.forEach(habit => {
+            if (habit.type !== 'tiered') return;
+            const mins = getHabitMinutesForDate(habit, dateStr);
+            if (mins > 0) {
+              const stages = dayLog[habit.id].completedStages.slice().sort((a, b) => a - b);
+              entries.push({
+                id: `sync_${dateStr}_${habit.id}`,
+                date: dateStr,
+                taskName: habit.name,
+                categoryId: habit.categoryId,
+                minutes: mins,
+                note: `阶梯打卡：${stages.map(s => s + 'min').join(' → ')}`,
+                source: 'habit',
+                habitId: habit.id
+              });
+            }
+          });
+        });
+        // 2. Manual / timer logs
+        state.timeLogs.forEach(log => {
+          entries.push({
+            ...log,
+            source: 'manual'
+          });
+        });
+        return entries.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      }
+
+      // ---------- Toast & Modal Helpers ----------
+      function showToast(msg) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast-enter bg-stone-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 mb-2';
+        el.textContent = msg;
+        container.innerHTML = '';
+        container.appendChild(el);
+        setTimeout(() => {
+          if (el.parentNode) el.remove();
+        }, 2400);
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+      function askConfirm(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        ui.confirmCallback = onConfirm;
+        openModal('modal-confirm');
+      }
+
+      // ---------- Rendering: Common Dropdowns ----------
+      function populateCategoryDropdowns() {
+        const optsAll = `<option value="all">全部分类</option>` +
+          state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        const optsPlain = state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+
+        const habitFilter = document.getElementById('habit-filter-category');
+        habitFilter.innerHTML = optsAll;
+        habitFilter.value = ui.habitCategoryFilter;
+
+        const timelogFilter = document.getElementById('timelog-filter-cat');
+        timelogFilter.innerHTML = optsAll;
+        timelogFilter.value = ui.timelogCatFilter;
+
+        const timerCat = document.getElementById('timer-category-select');
+        const prevTimerCat = timerCat.value;
+        timerCat.innerHTML = optsPlain;
+        if (prevTimerCat && state.categories.some(c => c.id === prevTimerCat)) timerCat.value = prevTimerCat;
+
+        const logCat = document.getElementById('log-category-select');
+        const prevLogCat = logCat.value;
+        logCat.innerHTML = optsPlain;
+        if (prevLogCat && state.categories.some(c => c.id === prevLogCat)) logCat.value = prevLogCat;
+
+        const habitFormCat = document.getElementById('habit-form-category');
+        const prevHabitCat = habitFormCat.value;
+        habitFormCat.innerHTML = optsPlain;
+        if (prevHabitCat && state.categories.some(c => c.id === prevHabitCat)) habitFormCat.value = prevHabitCat;
+
+        // Task name autocomplete suggestions
+        const names = new Set(state.habits.map(h => h.name));
+        state.timeLogs.forEach(t => names.add(t.taskName));
+        document.getElementById('task-suggestions').innerHTML = Array.from(names)
+          .map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+      }
+
+      // ---------- Rendering: TAB 1 (养成习惯) ----------
+      function renderHabitsView() {
+        const dateStr = ui.selectedDate;
+        document.getElementById('habit-date-input').value = dateStr;
+        const isToday = dateStr === DEFAULT_TODAY;
+        document.getElementById('habit-date-weekday').textContent = `${getWeekdayLabel(dateStr)}${isToday ? ' · 今天' : ''}`;
+
+        // Daily summary KPIs
+        const dayEntries = getAllTimeEntries().filter(e => e.date === dateStr);
+        const studyMins = dayEntries.filter(e => e.categoryId === 'cat_study').reduce((s, e) => s + e.minutes, 0);
+        const entMins = dayEntries.filter(e => e.categoryId === 'cat_ent').reduce((s, e) => s + e.minutes, 0);
+
+        const tieredHabits = state.habits.filter(h => h.type === 'tiered');
+        const tieredDoneCount = tieredHabits.filter(h => isHabitCompletedOnDate(h, dateStr)).length;
+        const nonTimedHabits = state.habits.filter(h => h.type !== 'tiered');
+        const nonTimedDoneCount = nonTimedHabits.filter(h => isHabitCompletedOnDate(h, dateStr)).length;
+
+        document.getElementById('habit-daily-summary').innerHTML = `
+          <div class="px-3 py-2 rounded-xl bg-[#F8F7F4] border border-stone-200/70">
+            <div class="text-[11px] text-stone-500">阶梯任务打卡</div>
+            <div class="text-base font-bold text-stone-900 mt-0.5">${tieredDoneCount} <span class="text-xs font-normal text-stone-400">/ ${tieredHabits.length}</span></div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-[#F8F7F4] border border-stone-200/70">
+            <div class="text-[11px] text-stone-500">非计时习惯</div>
+            <div class="text-base font-bold text-stone-900 mt-0.5">${nonTimedDoneCount} <span class="text-xs font-normal text-stone-400">/ ${nonTimedHabits.length}</span></div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <div class="text-[11px] text-indigo-600 font-medium">当日学习</div>
+            <div class="text-base font-bold text-indigo-700 mt-0.5">${formatMinutesShort(studyMins)}</div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-teal-50/70 border border-teal-100">
+            <div class="text-[11px] text-teal-700 font-medium">有意识娱乐</div>
+            <div class="text-base font-bold text-teal-800 mt-0.5">${formatMinutesShort(entMins)}</div>
+          </div>
+        `;
+
+        // Filter habits
+        const filteredTiered = tieredHabits.filter(h => ui.habitCategoryFilter === 'all' || h.categoryId === ui.habitCategoryFilter);
+        const tieredGrid = document.getElementById('tiered-habits-grid');
+
+        if (filteredTiered.length === 0) {
+          tieredGrid.innerHTML = `<div class="col-span-full card-surface rounded-2xl p-8 text-center text-stone-400 text-sm">当前分类下暂无阶梯任务，点击右上角「新建阶梯任务」添加</div>`;
+        } else {
+          tieredGrid.innerHTML = filteredTiered.map(habit => {
+            const cat = getCategory(habit.categoryId);
+            const entry = state.habitLogs[dateStr]?.[habit.id];
+            const completed = Array.isArray(entry?.completedStages) ? entry.completedStages : [];
+            const stages = (habit.stages || [10, 20, 30]).slice().sort((a, b) => a - b);
+            const nextStage = stages.find(s => !completed.includes(s));
+            const todayMins = getHabitMinutesForDate(habit, dateStr);
+            const stats = computeHabitStats(habit);
+
+            const stagePillsHtml = stages.map((stage, idx) => {
+              const isDone = completed.includes(stage);
+              const isNext = stage === nextStage;
+              let cls = 'border-stone-200 bg-stone-50 text-stone-400';
+              if (isDone) cls = 'border-emerald-200 bg-emerald-50 text-emerald-700 font-semibold';
+              else if (isNext) cls = 'border-stone-900 bg-white text-stone-900 font-semibold ring-1 ring-stone-900';
+              return `
+                <button type="button" data-action="toggle-stage" data-habit-id="${habit.id}" data-stage="${stage}"
+                  class="stage-pill px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1 ${cls}"
+                  title="${isDone ? '点击取消该阶梯' : '点击完成该阶梯'}">
+                  <span>${isDone ? '✓' : (isNext ? '▶' : '○')}</span>
+                  <span>${stage}min</span>
+                </button>
+                ${idx < stages.length - 1 ? '<span class="text-stone-300 text-xs">→</span>' : ''}
+              `;
+            }).join('');
+
+            const tierStatsHtml = stages.map(s =>
+              `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 text-[11px]">
+                <span>${s}min:</span>
+                <strong class="text-stone-900">${stats.tierCounts[s] || 0}天</strong>
+              </span>`
+            ).join('');
+
+            return `
+              <div class="card-surface rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-stone-300 transition">
+                <div class="space-y-3">
+                  <!-- Header -->
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+                      <h3 class="text-base font-bold text-stone-900">${escapeHtml(habit.name)}</h3>
+                      <span class="text-[11px] font-medium px-2 py-0.5 rounded-full" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-action="edit-habit" data-habit-id="${habit.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700" title="编辑">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button type="button" data-action="delete-habit" data-habit-id="${habit.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600" title="删除">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Primary Action Banner -->
+                  <div class="flex items-center justify-between gap-3 p-3 rounded-xl ${nextStage ? 'bg-[#F8F7F4] border border-stone-200/80' : 'bg-emerald-50/70 border border-emerald-200/70'}">
+                    <div>
+                      <div class="text-[11px] text-stone-500">${nextStage ? '下一阶梯目标' : '今日全阶梯已达成'}</div>
+                      <div class="text-sm font-bold ${nextStage ? 'text-stone-900' : 'text-emerald-700'} mt-0.5">
+                        ${nextStage ? `${escapeHtml(habit.name)} · ${nextStage}min` : `已完成全部 ${stages.length} 档（共 ${todayMins}min）`}
+                      </div>
+                    </div>
+                    ${nextStage ? `
+                      <button type="button" data-action="complete-next-stage" data-habit-id="${habit.id}" data-stage="${nextStage}"
+                        class="px-3.5 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs font-semibold transition flex items-center gap-1.5 shrink-0 shadow-xs">
+                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                        <span>完成 ${nextStage}min</span>
+                      </button>
+                    ` : `
+                      <span class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1 shrink-0">
+                        <i data-lucide="award" class="w-3.5 h-3.5"></i>
+                        <span>已通关</span>
+                      </span>
+                    `}
+                  </div>
+
+                  <!-- Stage Pills -->
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${stagePillsHtml}
+                    ${todayMins > 0 ? `<span class="ml-auto text-[11px] font-medium text-stone-500">今日已计 ${todayMins}min</span>` : ''}
+                  </div>
+                </div>
+
+                <!-- Footer Stats -->
+                <div class="pt-3 border-t border-stone-100 space-y-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${tierStatsHtml}
+                  </div>
+                  <div class="flex items-center justify-between text-xs text-stone-500 pt-0.5">
+                    <div class="flex items-center gap-3">
+                      <span>连续 <strong class="text-stone-900">${stats.currentStreak}</strong> 天</span>
+                      <span title="允许单日中断，只要不连续缺席2天即计入坚持">最长坚持(中断≤1天) <strong class="text-indigo-700">${stats.longestResilient}</strong> 天</span>
+                    </div>
+                    <span>共 ${stats.totalDays} 天</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Render Non-Timed Habits
+        const nonTimedGrid = document.getElementById('nontimed-habits-grid');
+        if (nonTimedHabits.length === 0) {
+          nonTimedGrid.innerHTML = `<div class="col-span-full card-surface rounded-2xl p-6 text-center text-stone-400 text-sm">暂无非计时习惯，点击「新建非计时习惯」添加</div>`;
+        } else {
+          nonTimedGrid.innerHTML = nonTimedHabits.map(habit => {
+            const cat = getCategory(habit.categoryId);
+            const entry = state.habitLogs[dateStr]?.[habit.id];
+            const stats = computeHabitStats(habit);
+            const isDone = isHabitCompletedOnDate(habit, dateStr);
+
+            let controlHtml = '';
+            if (habit.type === 'boolean') {
+              controlHtml = `
+                <button type="button" data-action="toggle-boolean" data-habit-id="${habit.id}"
+                  class="w-full py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 ${isDone ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-stone-100 text-stone-700 hover:bg-stone-200'}">
+                  <i data-lucide="${isDone ? 'check-circle-2' : 'circle'}" class="w-4 h-4"></i>
+                  <span>${isDone ? '今日已完成打卡' : '点击打卡'}</span>
+                </button>
+              `;
+            } else {
+              const count = Number(entry?.count || 0);
+              const target = Number(habit.target || 1);
+              const pct = Math.min(100, Math.round((count / target) * 100));
+              controlHtml = `
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <button type="button" data-action="dec-count" data-habit-id="${habit.id}" class="w-9 h-8 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-700 font-bold">−</button>
+                    <div class="text-center">
+                      <span class="text-base font-bold ${isDone ? 'text-emerald-600' : 'text-stone-900'}">${count}</span>
+                      <span class="text-xs text-stone-400"> / ${target} ${escapeHtml(habit.unit || '次')}</span>
+                    </div>
+                    <button type="button" data-action="inc-count" data-habit-id="${habit.id}" class="w-9 h-8 rounded-lg bg-[#1C1917] hover:bg-stone-800 text-white font-bold">+</button>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-stone-100 overflow-hidden">
+                    <div class="h-full rounded-full transition-all ${isDone ? 'bg-emerald-500' : 'bg-stone-800'}" style="width:${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }
+
+            return `
+              <div class="card-surface rounded-2xl p-4 flex flex-col justify-between gap-3 ${isDone ? 'border-emerald-200/90' : ''}">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full" style="background:${cat.color}"></span>
+                      <h3 class="text-sm font-bold text-stone-900">${escapeHtml(habit.name)}</h3>
+                    </div>
+                    <span class="inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+                  </div>
+                  <div class="flex items-center gap-0.5">
+                    <button type="button" data-action="edit-habit" data-habit-id="${habit.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700" title="编辑">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" data-action="delete-habit" data-habit-id="${habit.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600" title="删除">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+                ${controlHtml}
+                <div class="flex items-center justify-between text-[11px] text-stone-500 pt-2 border-t border-stone-100">
+                  <span>连续 <strong class="text-stone-800">${stats.currentStreak}</strong> 天</span>
+                  <span>最长(中断≤1天) <strong class="text-indigo-700">${stats.longestResilient}</strong> 天</span>
+                  <span>共 ${stats.totalDays} 天</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        lucide.createIcons();
+      }
+
+      // ---------- Rendering: TAB 2 (时间记录) ----------
+      function getTimelogRange() {
+        const anchor = ui.timelogAnchorDate;
+        if (ui.timelogPeriod === 'day') {
+          return {
+            start: anchor,
+            end: anchor,
+            daysCount: 1,
+            label: `${anchor} (${getWeekdayLabel(anchor)})`
+          };
+        }
+        if (ui.timelogPeriod === 'week') {
+          const { start, end } = getWeekRange(anchor);
+          return {
+            start,
+            end,
+            daysCount: 7,
+            label: `${start.slice(5)} ~ ${end.slice(5)}`
+          };
+        }
+        const { start, end, year, month } = getMonthRange(anchor);
+        const daysCount = diffDays(start, end) + 1;
+        return {
+          start,
+          end,
+          daysCount,
+          label: `${year}年${month}月`
+        };
+      }
+
+      function renderTimelogView() {
+        document.getElementById('log-date-input').value = ui.selectedDate;
+        const range = getTimelogRange();
+        document.getElementById('timelog-period-label').textContent = range.label;
+
+        const allEntries = getAllTimeEntries().filter(e => e.date >= range.start && e.date <= range.end);
+        const totalMins = allEntries.reduce((s, e) => s + e.minutes, 0);
+        const studyMins = allEntries.filter(e => e.categoryId === 'cat_study').reduce((s, e) => s + e.minutes, 0);
+        const entMins = allEntries.filter(e => e.categoryId === 'cat_ent').reduce((s, e) => s + e.minutes, 0);
+
+        // Group by taskName
+        const byTask = {};
+        allEntries.forEach(e => {
+          const key = `${e.taskName}__${e.categoryId}`;
+          if (!byTask[key]) {
+            byTask[key] = { taskName: e.taskName, categoryId: e.categoryId, minutes: 0, count: 0 };
+          }
+          byTask[key].minutes += e.minutes;
+          byTask[key].count += 1;
+        });
+        const sortedTasks = Object.values(byTask).sort((a, b) => b.minutes - a.minutes);
+        const topTask = sortedTasks[0];
+        const activeDays = new Set(allEntries.map(e => e.date)).size;
+        const avgPerActiveDay = activeDays > 0 ? Math.round(totalMins / activeDays) : 0;
+
+        // KPIs
+        document.getElementById('timelog-kpis').innerHTML = `
+          <div class="p-3.5 rounded-xl bg-[#F8F7F4] border border-stone-200/70">
+            <div class="text-xs text-stone-500">本周期总耗时</div>
+            <div class="text-lg font-bold text-stone-900 mt-1">${formatMinutes(totalMins)}</div>
+            <div class="text-[11px] text-stone-400 mt-0.5">${ui.timelogPeriod === 'day' ? `共 ${allEntries.length} 条记录` : `活跃 ${activeDays} 天 · 日均 ${formatMinutesShort(avgPerActiveDay)}`}</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <div class="text-xs text-indigo-600 font-medium">学习投入</div>
+            <div class="text-lg font-bold text-indigo-700 mt-1">${formatMinutes(studyMins)}</div>
+            <div class="text-[11px] text-indigo-500 mt-0.5">占比 ${totalMins > 0 ? Math.round((studyMins / totalMins) * 100) : 0}%</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-100">
+            <div class="text-xs text-teal-700 font-medium">有意识娱乐</div>
+            <div class="text-lg font-bold text-teal-800 mt-1">${formatMinutes(entMins)}</div>
+            <div class="text-[11px] text-teal-600 mt-0.5">占比 ${totalMins > 0 ? Math.round((entMins / totalMins) * 100) : 0}%</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#F8F7F4] border border-stone-200/70">
+            <div class="text-xs text-stone-500">耗时最多项目</div>
+            <div class="text-base font-bold text-stone-900 mt-1 truncate">${topTask ? escapeHtml(topTask.taskName) : '暂无'}</div>
+            <div class="text-[11px] text-stone-400 mt-0.5">${topTask ? formatMinutes(topTask.minutes) : '—'}</div>
+          </div>
+        `;
+
+        // Left: Per-item breakdown
+        document.getElementById('timelog-item-count').textContent = `共 ${sortedTasks.length} 个项目`;
+        const breakdownEl = document.getElementById('timelog-item-breakdown');
+        if (sortedTasks.length === 0) {
+          breakdownEl.innerHTML = `<div class="py-10 text-center text-stone-400 text-sm bg-[#F8F7F4] rounded-xl">该时间段内暂无时间记录</div>`;
+        } else {
+          breakdownEl.innerHTML = sortedTasks.map(item => {
+            const cat = getCategory(item.categoryId);
+            const pct = totalMins > 0 ? Math.round((item.minutes / totalMins) * 100) : 0;
+            return `
+              <div class="p-3 rounded-xl bg-[#F8F7F4] border border-stone-200/60 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+                    <span class="text-sm font-semibold text-stone-900 truncate">${escapeHtml(item.taskName)}</span>
+                    <span class="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="text-sm font-bold text-stone-900">${formatMinutes(item.minutes)}</span>
+                    <span class="text-xs text-stone-400 ml-1">${pct}%</span>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-stone-200/80 overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${pct}%; background:${cat.color}"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Right: Detailed entries list
+        const filteredEntries = allEntries.filter(e => ui.timelogCatFilter === 'all' || e.categoryId === ui.timelogCatFilter);
+        const listEl = document.getElementById('timelog-entries-list');
+        if (filteredEntries.length === 0) {
+          listEl.innerHTML = `<div class="py-10 text-center text-stone-400 text-sm bg-[#F8F7F4] rounded-xl">暂无明细记录</div>`;
+        } else {
+          listEl.innerHTML = filteredEntries.map(e => {
+            const cat = getCategory(e.categoryId);
+            return `
+              <div class="p-3 rounded-xl border border-stone-200/80 bg-white flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-mono text-stone-400">${e.date.slice(5)}</span>
+                    <span class="text-sm font-semibold text-stone-900">${escapeHtml(e.taskName)}</span>
+                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+                    ${e.source === 'habit'
+                      ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-500">习惯同步</span>'
+                      : '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700">手动记录</span>'}
+                  </div>
+                  ${e.note ? `<p class="text-xs text-stone-500 mt-1 truncate">${escapeHtml(e.note)}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-sm font-bold text-stone-800">${e.minutes}m</span>
+                  ${e.source === 'manual' ? `
+                    <button type="button" data-action="delete-timelog" data-log-id="${e.id}" class="p-1 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600" title="删除记录">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        lucide.createIcons();
+      }
+
+      // ---------- Rendering: TAB 3 (统计洞察) ----------
+      function getStatsDates() {
+        const anchor = DEFAULT_TODAY;
+        if (ui.statsRange === '7') {
+          const arr = [];
+          for (let i = 6; i >= 0; i--) arr.push(addDays(anchor, -i));
+          return arr;
+        }
+        if (ui.statsRange === '30') {
+          const arr = [];
+          for (let i = 29; i >= 0; i--) arr.push(addDays(anchor, -i));
+          return arr;
+        }
+        if (ui.statsRange === 'month') {
+          const { start, end } = getMonthRange(anchor);
+          const arr = [];
+          let cur = start;
+          while (cur <= end) {
+            arr.push(cur);
+            cur = addDays(cur, 1);
+          }
+          return arr;
+        }
+        // 'all'
+        const allDates = new Set([DEFAULT_TODAY]);
+        Object.keys(state.habitLogs).forEach(d => allDates.add(d));
+        state.timeLogs.forEach(t => allDates.add(t.date));
+        const sorted = Array.from(allDates).sort();
+        if (sorted.length < 7) {
+          const arr = [];
+          for (let i = 6; i >= 0; i--) arr.push(addDays(sorted[sorted.length - 1], -i));
+          return arr;
+        }
+        return sorted;
+      }
+
+      function renderStatsView() {
+        const dates = getStatsDates();
+        const startDate = dates[0];
+        const endDate = dates[dates.length - 1];
+        const allEntries = getAllTimeEntries();
+        const rangeEntries = allEntries.filter(e => e.date >= startDate && e.date <= endDate);
+        const todayEntries = allEntries.filter(e => e.date === ui.selectedDate);
+
+        // 1. Category Highlight Cards
+        const totalRangeMins = rangeEntries.reduce((s, e) => s + e.minutes, 0);
+        const catCardsEl = document.getElementById('stats-category-cards');
+        catCardsEl.innerHTML = state.categories.map(cat => {
+          const catRangeMins = rangeEntries.filter(e => e.categoryId === cat.id).reduce((s, e) => s + e.minutes, 0);
+          const catTodayMins = todayEntries.filter(e => e.categoryId === cat.id).reduce((s, e) => s + e.minutes, 0);
+          const pct = totalRangeMins > 0 ? Math.round((catRangeMins / totalRangeMins) * 100) : 0;
+          const activeDaysInRange = new Set(rangeEntries.map(e => e.date)).size || 1;
+          const avgMins = Math.round(catRangeMins / activeDaysInRange);
+          return `
+            <div class="card-surface rounded-2xl p-4 relative overflow-hidden">
+              <div class="absolute top-0 left-0 w-1 h-full" style="background:${cat.color}"></div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold" style="color:${cat.color}">${escapeHtml(cat.name)}</span>
+                <span class="text-[11px] font-medium text-stone-400">占比 ${pct}%</span>
+              </div>
+              <div class="text-xl font-bold text-stone-900">${formatMinutes(catRangeMins)}</div>
+              <div class="flex items-center justify-between text-[11px] text-stone-500 mt-2 pt-2 border-t border-stone-100">
+                <span>今日 ${formatMinutesShort(catTodayMins)}</span>
+                <span>活跃日均 ${formatMinutesShort(avgMins)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // 2. Charts (Chart.js)
+        renderCharts(dates, rangeEntries);
+
+        // 3. Habits & Tiers Table
+        const tbody = document.getElementById('stats-habits-tbody');
+        tbody.innerHTML = state.habits.map(habit => {
+          const cat = getCategory(habit.categoryId);
+          const stats = computeHabitStats(habit);
+          let tierCell = '';
+          if (habit.type === 'tiered') {
+            tierCell = (habit.stages || []).slice().sort((a, b) => a - b).map(s =>
+              `<span class="inline-block mr-1.5 mb-1 px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 text-xs">${s}min: <strong>${stats.tierCounts[s] || 0}天</strong></span>`
+            ).join('');
+          } else if (habit.type === 'count') {
+            tierCell = `<span class="text-xs text-stone-500">每日目标 ${habit.target}${escapeHtml(habit.unit || '次')}</span>`;
+          } else {
+            tierCell = `<span class="text-xs text-stone-500">每日打卡</span>`;
+          }
+          return `
+            <tr class="hover:bg-stone-50/80 transition">
+              <td class="py-3 pr-4 font-semibold text-stone-900">${escapeHtml(habit.name)}</td>
+              <td class="py-3 px-3">
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+              </td>
+              <td class="py-3 px-3">${tierCell}</td>
+              <td class="py-3 px-3 text-right font-semibold text-stone-800">${stats.totalDays} 天</td>
+              <td class="py-3 px-3 text-right font-semibold text-emerald-700">${stats.currentStreak} 天</td>
+              <td class="py-3 pl-3 text-right font-bold text-indigo-700">${stats.longestResilient} 天</td>
+            </tr>
+          `;
+        }).join('');
+
+        // 4. 30-Day Heatmap
+        const hmSelect = document.getElementById('heatmap-habit-select');
+        hmSelect.innerHTML = `<option value="all">全部习惯汇总</option>` +
+          state.habits.map(h => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join('');
+        hmSelect.value = ui.heatmapHabitId;
+        renderHeatmap();
+      }
+
+      function renderCharts(dates, rangeEntries) {
+        // Daily Stacked Bar Chart
+        const ctxDaily = document.getElementById('chart-daily-category').getContext('2d');
+        if (charts.dailyCategory) charts.dailyCategory.destroy();
+
+        const labels = dates.map(d => d.slice(5));
+        const datasets = state.categories.map(cat => ({
+          label: cat.name,
+          backgroundColor: cat.color,
+          borderRadius: 4,
+          data: dates.map(d =>
+            rangeEntries
+              .filter(e => e.date === d && e.categoryId === cat.id)
+              .reduce((s, e) => s + e.minutes, 0)
+          )
+        }));
+
+        charts.dailyCategory = new Chart(ctxDaily, {
+          type: 'bar',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } },
+              y: { stacked: true, beginAtZero: true, title: { display: true, text: '分钟', font: { size: 11 } }, grid: { color: '#F1EFEA' } }
+            },
+            plugins: {
+              legend: { position: 'top', labels: { boxWidth: 12, font: { size: 12 } } },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y} 分钟`
+                }
+              }
+            }
+          }
+        });
+
+        // Category Share Doughnut
+        const ctxShare = document.getElementById('chart-category-share').getContext('2d');
+        if (charts.categoryShare) charts.categoryShare.destroy();
+
+        const catTotals = state.categories.map(cat => ({
+          name: cat.name,
+          color: cat.color,
+          total: rangeEntries.filter(e => e.categoryId === cat.id).reduce((s, e) => s + e.minutes, 0)
+        })).filter(c => c.total > 0);
+
+        charts.categoryShare = new Chart(ctxShare, {
+          type: 'doughnut',
+          data: {
+            labels: catTotals.length ? catTotals.map(c => c.name) : ['暂无记录'],
+            datasets: [{
+              data: catTotals.length ? catTotals.map(c => c.total) : [1],
+              backgroundColor: catTotals.length ? catTotals.map(c => c.color) : ['#E7E5E0'],
+              borderWidth: 2,
+              borderColor: '#FFFFFF'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, padding: 14, font: { size: 12 } } },
+              tooltip: {
+                enabled: catTotals.length > 0,
+                callbacks: {
+                  label: ctx => `${ctx.label}: ${formatMinutes(ctx.parsed)}`
+                }
+              }
+            }
+          }
+        });
+
+        // Task Horizontal Bar Chart
+        const ctxTask = document.getElementById('chart-task-bar').getContext('2d');
+        if (charts.taskBar) charts.taskBar.destroy();
+
+        const taskMap = {};
+        rangeEntries.forEach(e => {
+          if (!taskMap[e.taskName]) {
+            taskMap[e.taskName] = { name: e.taskName, minutes: 0, color: getCategory(e.categoryId).color };
+          }
+          taskMap[e.taskName].minutes += e.minutes;
+        });
+        const topTasks = Object.values(taskMap).sort((a, b) => b.minutes - a.minutes).slice(0, 10);
+
+        charts.taskBar = new Chart(ctxTask, {
+          type: 'bar',
+          data: {
+            labels: topTasks.length ? topTasks.map(t => t.name) : ['暂无数据'],
+            datasets: [{
+              label: '耗时（分钟）',
+              data: topTasks.length ? topTasks.map(t => t.minutes) : [0],
+              backgroundColor: topTasks.length ? topTasks.map(t => t.color) : ['#E7E5E0'],
+              borderRadius: 6,
+              barThickness: 18
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { beginAtZero: true, grid: { color: '#F1EFEA' }, ticks: { font: { size: 11 } } },
+              y: { grid: { display: false }, ticks: { font: { size: 12 } } }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => `累计 ${formatMinutes(ctx.parsed.x)}`
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function renderHeatmap() {
+        const grid = document.getElementById('stats-heatmap-grid');
+        const days = [];
+        for (let i = 29; i >= 0; i--) days.push(addDays(DEFAULT_TODAY, -i));
+        const selectedHabit = ui.heatmapHabitId === 'all' ? null : state.habits.find(h => h.id === ui.heatmapHabitId);
+
+        grid.innerHTML = days.map(d => {
+          let score = 0;
+          let detail = '';
+          if (selectedHabit) {
+            if (selectedHabit.type === 'tiered') {
+              const stages = state.habitLogs[d]?.[selectedHabit.id]?.completedStages || [];
+              const maxStages = Math.max(1, (selectedHabit.stages || []).length);
+              score = stages.length / maxStages;
+              detail = stages.length ? `完成 ${stages.map(s => s + 'm').join('→')}` : '未打卡';
+            } else {
+              score = isHabitCompletedOnDate(selectedHabit, d) ? 1 : 0;
+              detail = score ? '已完成' : '未完成';
+            }
+          } else {
+            const total = Math.max(1, state.habits.length);
+            const done = state.habits.filter(h => isHabitCompletedOnDate(h, d)).length;
+            score = done / total;
+            detail = `完成 ${done}/${total} 项习惯`;
+          }
+
+          let bg = 'bg-stone-100 text-stone-400 border-stone-200/70';
+          if (score > 0 && score < 0.35) bg = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+          else if (score >= 0.35 && score < 0.7) bg = 'bg-emerald-300 text-emerald-950 border-emerald-400';
+          else if (score >= 0.7) bg = 'bg-emerald-600 text-white border-emerald-700';
+
+          return `
+            <div class="p-2 rounded-xl border text-center ${bg} transition" title="${d} · ${detail}">
+              <div class="text-[11px] font-semibold">${d.slice(5)}</div>
+              <div class="text-[10px] opacity-80 mt-0.5 truncate">${score > 0 ? '✓' : '·'}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ---------- Categories Modal Renderer ----------
+      function renderCategoriesModal() {
+        const list = document.getElementById('categories-list');
+        list.innerHTML = state.categories.map(cat => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl border border-stone-200 bg-[#F8F7F4]">
+            <div class="flex items-center gap-2.5">
+              <span class="w-4 h-4 rounded-full border border-black/10" style="background:${cat.color}"></span>
+              <span class="text-sm font-medium text-stone-900">${escapeHtml(cat.name)}</span>
+              ${cat.locked ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-200 text-stone-600">核心分类</span>' : ''}
+            </div>
+            ${cat.locked ? '' : `
+              <button type="button" data-action="delete-category" data-cat-id="${cat.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600" title="删除分类">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            `}
+          </div>
+        `).join('');
+        lucide.createIcons();
+      }
+
+      // ---------- Master Render ----------
+      function renderAll() {
+        populateCategoryDropdowns();
+        if (ui.activeTab === 'habits') renderHabitsView();
+        if (ui.activeTab === 'timelog') renderTimelogView();
+        if (ui.activeTab === 'stats') renderStatsView();
+      }
+
+      function switchTab(tabName) {
+        ui.activeTab = tabName;
+        ['habits', 'timelog', 'stats'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+          const btn = document.getElementById(`nav-${t}`);
+          btn.classList.toggle('tab-active', t === tabName);
+          btn.classList.toggle('tab-inactive', t !== tabName);
+        });
+        renderAll();
+      }
+
+      // ---------- Habit Actions ----------
+      function ensureDayLog(dateStr) {
+        if (!state.habitLogs[dateStr]) state.habitLogs[dateStr] = {};
+        return state.habitLogs[dateStr];
+      }
+
+      function toggleHabitStage(habitId, stageNum) {
+        const habit = state.habits.find(h => h.id === habitId);
+        if (!habit) return;
+        const dayLog = ensureDayLog(ui.selectedDate);
+        const current = Array.isArray(dayLog[habitId]?.completedStages) ? [...dayLog[habitId].completedStages] : [];
+        const stages = (habit.stages || []).slice().sort((a, b) => a - b);
+
+        if (current.includes(stageNum)) {
+          // Uncheck this stage and any higher stages to preserve progression order
+          dayLog[habitId] = { completedStages: current.filter(s => s < stageNum) };
+          if (dayLog[habitId].completedStages.length === 0) delete dayLog[habitId];
+          showToast(`已取消「${habit.name} ${stageNum}min」`);
+        } else {
+          // Complete this stage and any lower stages
+          const nextCompleted = stages.filter(s => s <= stageNum);
+          dayLog[habitId] = { completedStages: nextCompleted };
+          const nextStage = stages.find(s => !nextCompleted.includes(s));
+          showToast(nextStage
+            ? `已完成「${habit.name} ${stageNum}min」，下一目标 ${nextStage}min！`
+            : `太棒了！「${habit.name}」今日全部阶梯已达成！`);
+        }
+        saveState();
+        renderAll();
+      }
+
+      function openHabitModal(presetType, habitId) {
+        const form = document.getElementById('habit-form');
+        form.reset();
+        populateCategoryDropdowns();
+
+        const habit = habitId ? state.habits.find(h => h.id === habitId) : null;
+        document.getElementById('modal-habit-title').textContent = habit ? '编辑习惯任务' : '新建习惯任务';
+        document.getElementById('habit-form-id').value = habit ? habit.id : '';
+
+        const type = habit ? habit.type : (presetType || 'tiered');
+        const radio = form.querySelector(`input[name="habitType"][value="${type}"]`);
+        if (radio) radio.checked = true;
+        updateHabitModalFields(type);
+
+        if (habit) {
+          document.getElementById('habit-form-name').value = habit.name;
+          document.getElementById('habit-form-category').value = habit.categoryId;
+          if (habit.type === 'tiered') {
+            document.getElementById('habit-form-stages').value = (habit.stages || [10, 20, 30]).join(', ');
+            document.getElementById('habit-form-timemode').value = habit.timeMode || 'cumulative';
+          } else if (habit.type === 'count') {
+            document.getElementById('habit-form-target').value = habit.target || 8;
+            document.getElementById('habit-form-unit').value = habit.unit || '次';
+          }
+        } else {
+          document.getElementById('habit-form-stages').value = '10, 20, 30';
+          document.getElementById('habit-form-category').value = type === 'tiered' ? 'cat_ent' : 'cat_life';
+        }
+        openModal('modal-habit');
+      }
+
+      function updateHabitModalFields(type) {
+        document.getElementById('habit-tiered-fields').classList.toggle('hidden', type !== 'tiered');
+        document.getElementById('habit-count-fields').classList.toggle('hidden', type !== 'count');
+      }
+
+      // ---------- Live Timer Logic ----------
+      function updateTimerUI() {
+        const sec = ui.timer.elapsedSec;
+        const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        document.getElementById('timer-display').textContent = `${h}:${m}:${s}`;
+
+        const toggleBtn = document.getElementById('timer-toggle-btn');
+        const badge = document.getElementById('timer-status-badge');
+        const saveBtn = document.getElementById('timer-save-btn');
+
+        if (ui.timer.running) {
+          toggleBtn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>暂停计时</span>`;
+          badge.textContent = '计时中';
+          badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700';
+        } else {
+          toggleBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>${sec > 0 ? '继续计时' : '开始计时'}</span>`;
+          badge.textContent = sec > 0 ? '已暂停' : '待机';
+          badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-stone-100 text-stone-500';
+        }
+        saveBtn.disabled = sec < 1;
+        lucide.createIcons();
+      }
+
+      function toggleTimer() {
+        if (ui.timer.running) {
+          clearInterval(ui.timer.intervalId);
+          ui.timer.intervalId = null;
+          ui.timer.running = false;
+        } else {
+          if (ui.timer.intervalId) clearInterval(ui.timer.intervalId);
+          ui.timer.running = true;
+          ui.timer.intervalId = setInterval(() => {
+            ui.timer.elapsedSec += 1;
+            updateTimerUI();
+          }, 1000);
+        }
+        updateTimerUI();
+      }
+
+      function resetTimer() {
+        if (ui.timer.intervalId) clearInterval(ui.timer.intervalId);
+        ui.timer.intervalId = null;
+        ui.timer.running = false;
+        ui.timer.elapsedSec = 0;
+        updateTimerUI();
+      }
+
+      function saveTimerLog() {
+        const mins = Math.max(1, Math.round(ui.timer.elapsedSec / 60));
+        const taskName = document.getElementById('timer-task-name').value.trim() || '专注计时';
+        const categoryId = document.getElementById('timer-category-select').value || 'cat_study';
+        state.timeLogs.push({
+          id: uid('tl'),
+          date: ui.selectedDate,
+          taskName,
+          categoryId,
+          minutes: mins,
+          note: `计时器记录 (${Math.floor(ui.timer.elapsedSec / 60)}分${ui.timer.elapsedSec % 60}秒)`
+        });
+        saveState();
+        resetTimer();
+        showToast(`已保存「${taskName}」${mins} 分钟`);
+        renderAll();
+      }
+
+      // ---------- Event Listeners ----------
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Date Controls (Habits)
+      document.getElementById('habit-prev-day').addEventListener('click', () => {
+        ui.selectedDate = addDays(ui.selectedDate, -1);
+        ui.timelogAnchorDate = ui.selectedDate;
+        renderAll();
+      });
+      document.getElementById('habit-next-day').addEventListener('click', () => {
+        ui.selectedDate = addDays(ui.selectedDate, 1);
+        ui.timelogAnchorDate = ui.selectedDate;
+        renderAll();
+      });
+      document.getElementById('habit-today-btn').addEventListener('click', () => {
+        ui.selectedDate = DEFAULT_TODAY;
+        ui.timelogAnchorDate = DEFAULT_TODAY;
+        renderAll();
+      });
+      document.getElementById('habit-date-input').addEventListener('change', e => {
+        if (e.target.value) {
+          ui.selectedDate = e.target.value;
+          ui.timelogAnchorDate = e.target.value;
+          renderAll();
+        }
+      });
+      document.getElementById('habit-filter-category').addEventListener('change', e => {
+        ui.habitCategoryFilter = e.target.value;
+        renderHabitsView();
+      });
+
+      // Add Habit Buttons
+      document.getElementById('btn-add-tiered-habit').addEventListener('click', () => openHabitModal('tiered'));
+      document.getElementById('btn-add-nontimed-habit').addEventListener('click', () => openHabitModal('boolean'));
+
+      // Habit Modal Type Radio Toggle
+      document.querySelectorAll('input[name="habitType"]').forEach(r => {
+        r.addEventListener('change', e => updateHabitModalFields(e.target.value));
+      });
+
+      // Habit Form Submit
+      document.getElementById('habit-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('habit-form-id').value;
+        const type = document.querySelector('input[name="habitType"]:checked').value;
+        const name = document.getElementById('habit-form-name').value.trim();
+        const categoryId = document.getElementById('habit-form-category').value;
+        if (!name) return;
+
+        const payload = { id: id || uid('h'), name, type, categoryId };
+        if (type === 'tiered') {
+          const rawStages = document.getElementById('habit-form-stages').value
+            .split(/[,，\s]+/)
+            .map(s => parseInt(s, 10))
+            .filter(n => !isNaN(n) && n > 0);
+          const uniqueStages = Array.from(new Set(rawStages)).sort((a, b) => a - b);
+          payload.stages = uniqueStages.length ? uniqueStages : [10, 20, 30];
+          payload.timeMode = document.getElementById('habit-form-timemode').value;
+        } else if (type === 'count') {
+          payload.target = Math.max(1, parseInt(document.getElementById('habit-form-target').value, 10) || 1);
+          payload.unit = document.getElementById('habit-form-unit').value.trim() || '次';
+        }
+
+        if (id) {
+          const idx = state.habits.findIndex(h => h.id === id);
+          if (idx !== -1) state.habits[idx] = payload;
+          showToast(`已更新「${name}」`);
+        } else {
+          state.habits.push(payload);
+          showToast(`已添加「${name}」`);
+        }
+        saveState();
+        closeModal('modal-habit');
+        renderAll();
+      });
+
+      // Delegated clicks inside Habits view
+      document.getElementById('view-habits').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const habitId = btn.dataset.habitId;
+
+        if (action === 'toggle-stage' || action === 'complete-next-stage') {
+          toggleHabitStage(habitId, Number(btn.dataset.stage));
+        } else if (action === 'toggle-boolean') {
+          const dayLog = ensureDayLog(ui.selectedDate);
+          const cur = Boolean(dayLog[habitId]?.done);
+          if (cur) delete dayLog[habitId];
+          else dayLog[habitId] = { done: true };
+          saveState();
+          renderAll();
+        } else if (action === 'inc-count' || action === 'dec-count') {
+          const dayLog = ensureDayLog(ui.selectedDate);
+          const cur = Number(dayLog[habitId]?.count || 0);
+          const next = action === 'inc-count' ? cur + 1 : Math.max(0, cur - 1);
+          if (next === 0) delete dayLog[habitId];
+          else dayLog[habitId] = { count: next };
+          saveState();
+          renderAll();
+        } else if (action === 'edit-habit') {
+          openHabitModal(null, habitId);
+        } else if (action === 'delete-habit') {
+          const habit = state.habits.find(h => h.id === habitId);
+          askConfirm('删除习惯任务', `确定要删除「${habit?.name || ''}」吗？该任务的设置将被移除。`, () => {
+            state.habits = state.habits.filter(h => h.id !== habitId);
+            saveState();
+            showToast('已删除该任务');
+            renderAll();
+          });
+        }
+      });
+
+      // Timer Events
+      document.getElementById('timer-toggle-btn').addEventListener('click', toggleTimer);
+      document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+      document.getElementById('timer-save-btn').addEventListener('click', saveTimerLog);
+
+      // Quick Manual Log Events
+      document.querySelectorAll('.quick-min-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('log-minutes-input').value = btn.dataset.quickMin;
+        });
+      });
+
+      document.getElementById('quick-log-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const taskName = document.getElementById('log-task-input').value.trim();
+        const categoryId = document.getElementById('log-category-select').value;
+        const date = document.getElementById('log-date-input').value || ui.selectedDate;
+        const minutes = Math.max(1, parseInt(document.getElementById('log-minutes-input').value, 10) || 10);
+        const note = document.getElementById('log-note-input').value.trim();
+        if (!taskName) return;
+
+        state.timeLogs.push({ id: uid('tl'), date, taskName, categoryId, minutes, note });
+        saveState();
+        document.getElementById('log-task-input').value = '';
+        document.getElementById('log-note-input').value = '';
+        showToast(`已记录「${taskName}」${minutes} 分钟`);
+        renderAll();
+      });
+
+      // TimeLog Period Switcher
+      document.querySelectorAll('.timelog-period-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ui.timelogPeriod = btn.dataset.period;
+          document.querySelectorAll('.timelog-period-btn').forEach(b => {
+            b.classList.toggle('tab-active', b.dataset.period === ui.timelogPeriod);
+            b.classList.toggle('tab-inactive', b.dataset.period !== ui.timelogPeriod);
+          });
+          renderTimelogView();
+        });
+      });
+
+      document.getElementById('timelog-prev-period').addEventListener('click', () => {
+        if (ui.timelogPeriod === 'day') ui.timelogAnchorDate = addDays(ui.timelogAnchorDate, -1);
+        else if (ui.timelogPeriod === 'week') ui.timelogAnchorDate = addDays(ui.timelogAnchorDate, -7);
+        else {
+          const [y, m] = ui.timelogAnchorDate.split('-').map(Number);
+          const prev = new Date(Date.UTC(y, m - 2, 1));
+          ui.timelogAnchorDate = formatDateUTC(prev.getTime());
+        }
+        renderTimelogView();
+      });
+
+      document.getElementById('timelog-next-period').addEventListener('click', () => {
+        if (ui.timelogPeriod === 'day') ui.timelogAnchorDate = addDays(ui.timelogAnchorDate, 1);
+        else if (ui.timelogPeriod === 'week') ui.timelogAnchorDate = addDays(ui.timelogAnchorDate, 7);
+        else {
+          const [y, m] = ui.timelogAnchorDate.split('-').map(Number);
+          const next = new Date(Date.UTC(y, m, 1));
+          ui.timelogAnchorDate = formatDateUTC(next.getTime());
+        }
+        renderTimelogView();
+      });
+
+      document.getElementById('timelog-filter-cat').addEventListener('change', e => {
+        ui.timelogCatFilter = e.target.value;
+        renderTimelogView();
+      });
+
+      document.getElementById('timelog-entries-list').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action="delete-timelog"]');
+        if (!btn) return;
+        const logId = btn.dataset.logId;
+        state.timeLogs = state.timeLogs.filter(l => l.id !== logId);
+        saveState();
+        showToast('已删除该条时间记录');
+        renderAll();
+      });
+
+      // Stats Range & Heatmap
+      document.querySelectorAll('.stats-range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ui.statsRange = btn.dataset.range;
+          document.querySelectorAll('.stats-range-btn').forEach(b => {
+            b.classList.toggle('tab-active', b.dataset.range === ui.statsRange);
+            b.classList.toggle('tab-inactive', b.dataset.range !== ui.statsRange);
+          });
+          renderStatsView();
+        });
+      });
+
+      document.getElementById('heatmap-habit-select').addEventListener('change', e => {
+        ui.heatmapHabitId = e.target.value;
+        renderHeatmap();
+      });
+
+      // Category Modal
+      document.getElementById('btn-open-categories').addEventListener('click', () => {
+        renderCategoriesModal();
+        openModal('modal-categories');
+      });
+
+      document.getElementById('category-add-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('cat-new-name').value.trim();
+        const color = document.getElementById('cat-new-color').value || '#6366F1';
+        if (!name) return;
+        state.categories.push({ id: uid('cat'), name, color, locked: false });
+        saveState();
+        document.getElementById('cat-new-name').value = '';
+        renderCategoriesModal();
+        renderAll();
+        showToast(`已新增分类「${name}」`);
+      });
+
+      document.getElementById('categories-list').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action="delete-category"]');
+        if (!btn) return;
+        const catId = btn.dataset.catId;
+        state.categories = state.categories.filter(c => c.id !== catId);
+        // Reassign any orphaned habits/logs to cat_study
+        state.habits.forEach(h => { if (h.categoryId === catId) h.categoryId = 'cat_study'; });
+        state.timeLogs.forEach(t => { if (t.categoryId === catId) t.categoryId = 'cat_study'; });
+        saveState();
+        renderCategoriesModal();
+        renderAll();
+        showToast('已删除分类');
+      });
+
+      // Backup Modal
+      document.getElementById('btn-open-backup').addEventListener('click', () => openModal('modal-backup'));
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `jielv_backup_${DEFAULT_TODAY}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已导出 JSON 备份文件');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.habits) || !Array.isArray(parsed.categories)) {
+              showToast('文件格式不正确，请选择有效的备份文件');
+              return;
+            }
+            state = parsed;
+            saveState();
+            closeModal('modal-backup');
+            renderAll();
+            showToast('数据导入成功！');
+          } catch (err) {
+            showToast('JSON 解析失败，请检查文件');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-load-demo').addEventListener('click', () => {
+        state = createDemoData();
+        saveState();
+        closeModal('modal-backup');
+        renderAll();
+        showToast('已载入近7天演示数据，可前往「统计洞察」查看趋势');
+      });
+
+      document.getElementById('btn-reset-initial').addEventListener('click', () => {
+        closeModal('modal-backup');
+        askConfirm('恢复初始记录', '确定要清空当前修改并恢复为 12月28日 的初始记录吗？', () => {
+          state = createInitialData();
+          saveState();
+          ui.selectedDate = DEFAULT_TODAY;
+          ui.timelogAnchorDate = DEFAULT_TODAY;
+          renderAll();
+          showToast('已恢复初始记录');
+        });
+      });
+
+      // Close modal buttons & Confirm modal
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+      document.getElementById('confirm-cancel').addEventListener('click', () => {
+        ui.confirmCallback = null;
+        closeModal('modal-confirm');
+      });
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        const cb = ui.confirmCallback;
+        ui.confirmCallback = null;
+        closeModal('modal-confirm');
+        if (cb) cb();
+      });
+
+      // Close modals on backdrop click
+      ['modal-habit', 'modal-categories', 'modal-backup', 'modal-confirm'].forEach(id => {
+        document.getElementById(id).addEventListener('click', e => {
+          if (e.target.id === id) closeModal(id);
+        });
+      });
+
+      // ---------- Init ----------
+      renderAll();
+      updateTimerUI();
+    })();
+  </script>
+</body>
+</html>

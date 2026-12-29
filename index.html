@@ -2482,12 +2482,13 @@
           if (h.type === 'tiered') {
             const unit = getHabitUnit(h);
             const completed = Array.isArray(entry?.completedStages) ? entry.completedStages.slice().sort((a, b) => a - b) : [];
-            meta = completed.length ? completed.map(s => `${s}${unit}`).join(' → ') : '未打卡';
+            const lastVal = completed.length ? completed[completed.length - 1] : 0;
+            meta = completed.length ? `（已完成 ${lastVal}${unit}）` : '（未完成）';
           } else if (h.type === 'count') {
             const cnt = Number(entry?.count || 0);
-            meta = `${cnt} / ${h.target || 1}${h.unit || '次'}`;
+            meta = isDone ? `（已完成 ${cnt}/${h.target || 1}${h.unit || '次'}）` : `（${cnt}/${h.target || 1}${h.unit || '次'}）`;
           } else {
-            meta = isDone ? '已打卡' : '未打卡';
+            meta = isDone ? '（已打卡）' : '（未完成）';
           }
           const item = { name: h.name, cat, meta };
           if (isDone) doneList.push(item);
@@ -2521,12 +2522,9 @@
                 ${doneList.length === 0
                   ? '<div class="text-xs text-stone-400 py-2 px-3 rounded-xl bg-white border border-stone-200/60">当天暂无已完成项</div>'
                   : `<div class="space-y-1.5">${doneList.map(it => `
-                    <div class="px-3 py-2 rounded-xl bg-white border border-emerald-200/70 flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="w-2 h-2 rounded-full shrink-0" style="background:${it.cat.color}"></span>
-                        <span class="text-xs font-semibold text-stone-900 truncate">${escapeHtml(it.name)}</span>
-                      </div>
-                      <span class="text-[11px] font-medium text-emerald-700 shrink-0">${escapeHtml(it.meta)}</span>
+                    <div class="px-3 py-2 rounded-xl bg-white border border-emerald-200/70 flex items-center gap-1.5 min-w-0 overflow-hidden">
+                      <span class="w-2 h-2 rounded-full shrink-0" style="background:${it.cat.color}"></span>
+                      <span class="text-xs font-semibold text-stone-900 truncate">${escapeHtml(it.name)}<span class="font-medium text-emerald-700">${escapeHtml(it.meta)}</span></span>
                     </div>
                   `).join('')}</div>`}
               </div>
@@ -2539,12 +2537,9 @@
                 ${undoneList.length === 0
                   ? '<div class="text-xs text-emerald-600 py-2 px-3 rounded-xl bg-emerald-50/70 border border-emerald-200/60">当天全部习惯都完成啦！</div>'
                   : `<div class="space-y-1.5">${undoneList.map(it => `
-                    <div class="px-3 py-2 rounded-xl bg-white/70 border border-stone-200/70 flex items-center justify-between gap-2">
-                      <div class="flex items-center gap-1.5 min-w-0">
-                        <span class="w-2 h-2 rounded-full shrink-0 opacity-60" style="background:${it.cat.color}"></span>
-                        <span class="text-xs font-medium text-stone-500 truncate">${escapeHtml(it.name)}</span>
-                      </div>
-                      <span class="text-[11px] text-stone-400 shrink-0">${escapeHtml(it.meta)}</span>
+                    <div class="px-3 py-2 rounded-xl bg-white/70 border border-stone-200/70 flex items-center gap-1.5 min-w-0 overflow-hidden">
+                      <span class="w-2 h-2 rounded-full shrink-0 opacity-60" style="background:${it.cat.color}"></span>
+                      <span class="text-xs font-medium text-stone-500 truncate">${escapeHtml(it.name)}<span class="text-stone-400">${escapeHtml(it.meta)}</span></span>
                     </div>
                   `).join('')}</div>`}
               </div>

@@ -978,6 +978,7 @@
         timelogPeriod: 'day', // 'day' | 'week' | 'month'
         timelogAnchorDate: getTodayStr(),
         timelogCatFilter: 'all',
+        expandedTimelogDates: {},
         clockDate: getTodayStr(),
         clockSelectedKey: '',
         statsRange: '7', // '7' | '30' | 'month' | 'all'
@@ -1939,47 +1940,92 @@
           </div>
         `;
 
-        // Unified Visual Time Detail Records (耗时分布进度条样式 + 分类筛选)
+        // Unified Visual Time Detail Records — grouped by date (click a date to expand its details)
         const filteredEntries = allEntries.filter(e => ui.timelogCatFilter === 'all' || e.categoryId === ui.timelogCatFilter);
         const filteredTotal = filteredEntries.reduce((s, e) => s + e.minutes, 0);
-        document.getElementById('timelog-entries-count').textContent = `共 ${filteredEntries.length} 条 · ${formatMinutes(filteredTotal)}`;
+        const byDate = {};
+        filteredEntries.forEach(e => {
+          if (!byDate[e.date]) byDate[e.date] = [];
+          byDate[e.date].push(e);
+        });
+        const sortedDates = Object.keys(byDate).sort((a, b) => (a < b ? 1 : -1));
+        document.getElementById('timelog-entries-count').textContent = `${sortedDates.length} 天 · 共 ${filteredEntries.length} 条 · ${formatMinutes(filteredTotal)}`;
 
         const listEl = document.getElementById('timelog-entries-list');
-        if (filteredEntries.length === 0) {
+        if (sortedDates.length === 0) {
           listEl.innerHTML = `<div class="py-10 text-center text-stone-400 text-sm bg-[#F8F7F4] rounded-xl">该筛选条件下暂无时间明细记录</div>`;
         } else {
-          listEl.innerHTML = filteredEntries.map(e => {
-            const cat = getCategory(e.categoryId);
-            const pct = filteredTotal > 0 ? Math.round((e.minutes / filteredTotal) * 100) : 0;
-            const sourceBadge = e.source === 'habit'
-              ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-stone-200/70 text-stone-600">习惯同步</span>'
-              : (e.source === 'todo'
-                ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-700">临时事项</span>'
-                : '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700">手动记录</span>');
+          listEl.innerHTML = sortedDates.map(d => {
+            const dayItems = byDate[d].slice().sort((a, b) => b.minutes - a.minutes);
+            const dayTotal = dayItems.reduce((s, x) => s + x.minutes, 0);
+            const isExpanded = Boolean(ui.expandedTimelogDates[d]);
+
+            // Mini category proportion bar for the collapsed date header
+            const catSums = {};
+            dayItems.forEach(it => {
+              catSums[it.categoryId] = (catSums[it.categoryId] || 0) + it.minutes;
+            });
+            const miniSegments = Object.keys(catSums).map(cid => {
+              const c = getCategory(cid);
+              const w = dayTotal > 0 ? ((catSums[cid] / dayTotal) * 100).toFixed(1) : 0;
+              return `<div style="width:${w}%; background:${c.color}" class="h-full"></div>`;
+            }).join('');
+
+            const detailsHtml = !isExpanded ? '' : `
+              <div class="px-3.5 pb-3.5 pt-2.5 border-t border-stone-200/70 bg-white space-y-2">
+                ${dayItems.map(e => {
+                  const cat = getCategory(e.categoryId);
+                  const pct = dayTotal > 0 ? Math.round((e.minutes / dayTotal) * 100) : 0;
+                  const sourceBadge = e.source === 'habit'
+                    ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-stone-200/70 text-stone-600">习惯同步</span>'
+                    : (e.source === 'todo'
+                      ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-700">临时事项</span>'
+                      : '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700">手动记录</span>');
+                  return `
+                    <div class="p-3 rounded-xl bg-[#F8F7F4] border border-stone-200/60 space-y-1.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+                          <span class="text-sm font-semibold text-stone-900 truncate">${escapeHtml(e.taskName)}</span>
+                          <span class="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+                          ${sourceBadge}
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                          <span class="text-sm font-bold text-stone-900">${formatMinutes(e.minutes)}</span>
+                          <span class="text-xs text-stone-400 w-8 text-right">${pct}%</span>
+                          ${e.source === 'manual' ? `
+                            <button type="button" data-action="delete-timelog" data-log-id="${e.id}" class="p-1 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600" title="删除记录">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          ` : ''}
+                        </div>
+                      </div>
+                      <div class="w-full h-1.5 rounded-full bg-stone-200/80 overflow-hidden">
+                        <div class="h-full rounded-full transition-all" style="width:${pct}%; background:${cat.color}"></div>
+                      </div>
+                      ${e.note ? `<p class="text-xs text-stone-500 truncate">${escapeHtml(e.note)}</p>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+
             return `
-              <div class="p-3.5 rounded-xl bg-[#F8F7F4] border border-stone-200/70 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0 flex-wrap">
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
-                    <span class="text-xs font-mono text-stone-400 shrink-0">${e.date.slice(5)}</span>
-                    <span class="text-sm font-semibold text-stone-900 truncate">${escapeHtml(e.taskName)}</span>
-                    <span class="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
-                    ${sourceBadge}
+              <div class="rounded-xl border border-stone-200/80 bg-[#F8F7F4] overflow-hidden transition">
+                <button type="button" data-action="toggle-timelog-date" data-date="${d}"
+                  class="w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-stone-100/80 transition text-left">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-sm font-bold text-stone-900 font-mono">${d}</span>
+                    <span class="text-xs font-medium text-stone-500">${getWeekdayLabel(d)}</span>
+                    <span class="text-[11px] px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-600">${dayItems.length} 条</span>
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
-                    <span class="text-sm font-bold text-stone-900">${formatMinutes(e.minutes)}</span>
-                    <span class="text-xs text-stone-400 w-8 text-right">${pct}%</span>
-                    ${e.source === 'manual' ? `
-                      <button type="button" data-action="delete-timelog" data-log-id="${e.id}" class="p-1 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600" title="删除记录">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                      </button>
-                    ` : ''}
+                    <span class="text-sm font-bold text-stone-900">${formatMinutes(dayTotal)}</span>
+                    <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-stone-400"></i>
                   </div>
-                </div>
-                <div class="w-full h-2 rounded-full bg-stone-200/80 overflow-hidden">
-                  <div class="h-full rounded-full transition-all" style="width:${pct}%; background:${cat.color}"></div>
-                </div>
-                ${e.note ? `<p class="text-xs text-stone-500 truncate">${escapeHtml(e.note)}</p>` : ''}
+                </button>
+                <div class="w-full h-1 flex overflow-hidden bg-stone-200/70">${miniSegments}</div>
+                ${detailsHtml}
               </div>
             `;
           }).join('');
@@ -2873,9 +2919,16 @@
       });
 
       document.getElementById('timelog-entries-list').addEventListener('click', e => {
-        const btn = e.target.closest('button[data-action="delete-timelog"]');
-        if (!btn) return;
-        const logId = btn.dataset.logId;
+        const toggleBtn = e.target.closest('button[data-action="toggle-timelog-date"]');
+        if (toggleBtn) {
+          const d = toggleBtn.dataset.date;
+          ui.expandedTimelogDates[d] = !ui.expandedTimelogDates[d];
+          renderTimelogView();
+          return;
+        }
+        const delBtn = e.target.closest('button[data-action="delete-timelog"]');
+        if (!delBtn) return;
+        const logId = delBtn.dataset.logId;
         state.timeLogs = state.timeLogs.filter(l => l.id !== logId);
         saveState();
         showToast('已删除该条时间记录');

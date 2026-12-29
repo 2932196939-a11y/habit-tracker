@@ -291,6 +291,13 @@
                   <button type="button" data-quick-min="60" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">60m</button>
                 </div>
               </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-stone-500">时段(可选)：</span>
+                <input id="log-start-time" type="time" class="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-800" />
+                <span class="text-stone-400">—</span>
+                <input id="log-end-time" type="time" class="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-800" />
+                <span class="text-[11px] text-stone-400">留空则按当前时间自动推算</span>
+              </div>
               <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
                 <input id="log-note-input" type="text" placeholder="备注（可选，例如：读完第3章）" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
                 <button type="submit" class="px-5 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-sm font-medium transition whitespace-nowrap">
@@ -347,6 +354,21 @@
             </div>
             <div id="timelog-entries-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
           </div>
+        </div>
+
+        <!-- By-Time Chronological Timeline (按时间统计) -->
+        <div class="pt-5 border-t border-stone-100 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-stone-900 flex items-center gap-2">
+                <i data-lucide="clock-3" class="w-4 h-4 text-indigo-600"></i>
+                <span>按时间统计（时间轴）</span>
+              </h3>
+              <p class="text-xs text-stone-500 mt-0.5">按具体时段顺序展示每档打卡与记录，点击任意条目可修改起止时间</p>
+            </div>
+            <span id="timelog-timeline-count" class="text-xs text-stone-500"></span>
+          </div>
+          <div id="timelog-timeline-list" class="space-y-2"></div>
         </div>
       </div>
     </section>
@@ -635,6 +657,41 @@
     </div>
   </div>
 
+  <!-- Time Range Edit Modal (时段备注编辑) -->
+  <div id="modal-time-range" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-stone-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="time-range-modal-title" class="text-base font-bold text-stone-900">编辑时段备注</h3>
+        <button type="button" data-close-modal="modal-time-range" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="time-range-form" class="space-y-4">
+        <input id="tr-kind" type="hidden" />
+        <input id="tr-date" type="hidden" />
+        <input id="tr-id" type="hidden" />
+        <input id="tr-stage" type="hidden" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1">开始时间</label>
+            <input id="tr-start" type="time" required class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1">结束时间</label>
+            <input id="tr-end" type="time" required class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-800" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
+          <button id="tr-clear-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50">清除时段</button>
+          <div class="flex items-center gap-2">
+            <button type="button" data-close-modal="modal-time-range" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 hover:bg-stone-100">取消</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#1C1917] hover:bg-stone-800 text-white">保存</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Confirm Delete Modal (replaces native confirm) -->
   <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-stone-200 space-y-4">
@@ -858,7 +915,8 @@
         timer: {
           running: false,
           elapsedSec: 0,
-          intervalId: null
+          intervalId: null,
+          startTime: ''
         },
         confirmCallback: null
       };
@@ -911,6 +969,26 @@
       function getNowTimeHHMM() {
         const now = new Date();
         return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function shiftHHMM(hhmm, deltaMins) {
+        const [h, m] = (hhmm || getNowTimeHHMM()).split(':').map(Number);
+        const total = ((h * 60 + m + deltaMins) % 1440 + 1440) % 1440;
+        const nh = Math.floor(total / 60);
+        const nm = total % 60;
+        return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
+      }
+
+      function computeDefaultSpan(durationMins) {
+        const end = getNowTimeHHMM();
+        const dur = Math.max(1, Number(durationMins) || 10);
+        const start = shiftHHMM(end, -dur);
+        return { start, end };
+      }
+
+      function formatSpanLabel(span) {
+        if (!span || !span.start || !span.end) return '';
+        return `${span.start}—${span.end}`;
       }
 
       function timeStrToHours(timeStr, isBedtime) {
@@ -1319,6 +1397,22 @@
                     ${stagePillsHtml}
                     ${todayVal > 0 ? `<span class="ml-auto text-[11px] font-medium text-stone-500">今日已计 ${todayVal}${unitHtml}</span>` : ''}
                   </div>
+                  ${completed.length > 0 ? `
+                    <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      ${completed.slice().sort((a, b) => a - b).map(s => {
+                        const span = entry?.stageTimes?.[String(s)];
+                        const spanText = formatSpanLabel(span);
+                        return `
+                          <button type="button" data-action="edit-stage-time" data-habit-id="${habit.id}" data-stage="${s}"
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] transition ${spanText ? 'border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100/80' : 'border-dashed border-stone-300 bg-white text-stone-500 hover:border-stone-400 hover:text-stone-700'}"
+                            title="点击编辑该阶梯的起止时间">
+                            <span>${s}${unitHtml}</span>
+                            <span class="font-mono">${spanText ? `(${spanText})` : '+时段'}</span>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : ''}
                 </div>
 
                 <!-- Footer Stats -->
@@ -1592,7 +1686,123 @@
           }).join('');
         }
 
+        // Render By-Time Chronological Timeline (按时间统计)
+        const timelineItems = getTimelineEntries(range.start, range.end)
+          .filter(it => ui.timelogCatFilter === 'all' || it.categoryId === ui.timelogCatFilter);
+        document.getElementById('timelog-timeline-count').textContent = `共 ${timelineItems.length} 段记录`;
+        const timelineEl = document.getElementById('timelog-timeline-list');
+        if (timelineItems.length === 0) {
+          timelineEl.innerHTML = `<div class="py-8 text-center text-stone-400 text-xs bg-[#F8F7F4] rounded-xl">该时间段内暂无按时段记录，打卡阶梯任务或手动补录后会自动生成时间轴</div>`;
+        } else {
+          // Group by date if week/month, or show flat chronological list for single day
+          const multiDay = range.start !== range.end;
+          let html = '';
+          let lastDate = '';
+          timelineItems.forEach(item => {
+            if (multiDay && item.date !== lastDate) {
+              lastDate = item.date;
+              html += `<div class="text-xs font-bold text-stone-500 pt-2 pb-0.5">${item.date} (${getWeekdayLabel(item.date)})</div>`;
+            }
+            const cat = getCategory(item.categoryId);
+            const spanText = formatSpanLabel(item.span);
+            html += `
+              <div class="p-3 rounded-xl border border-stone-200/80 bg-[#F8F7F4] flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+                  <button type="button" data-action="edit-timeline-span"
+                    data-kind="${item.kind}" data-date="${item.date}" data-ref-id="${item.refId}" data-stage="${item.stage || ''}"
+                    class="font-mono text-xs font-semibold px-2.5 py-1 rounded-lg border transition shrink-0 ${spanText ? 'bg-white border-stone-300 text-stone-900 hover:border-indigo-400 hover:text-indigo-700' : 'bg-white border-dashed border-stone-300 text-stone-400 hover:text-stone-700'}"
+                    title="点击修改时段">
+                    ${spanText || '+ 补填时段'}
+                  </button>
+                  <span class="text-sm font-semibold text-stone-900">${escapeHtml(item.label)}</span>
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+                </div>
+                <span class="text-xs font-medium text-stone-500 shrink-0">${escapeHtml(item.subLabel)}</span>
+              </div>
+            `;
+          });
+          timelineEl.innerHTML = html;
+        }
+
         lucide.createIcons();
+      }
+
+      function getTimelineEntries(startDate, endDate) {
+        const items = [];
+        // 1. Expand each completed stage of tiered habits into its own timeline slot
+        Object.keys(state.habitLogs || {}).forEach(dateStr => {
+          if (dateStr < startDate || dateStr > endDate) return;
+          const dayLog = state.habitLogs[dateStr] || {};
+          state.habits.forEach(habit => {
+            if (habit.type !== 'tiered') return;
+            const entry = dayLog[habit.id];
+            const completed = Array.isArray(entry?.completedStages) ? entry.completedStages.slice().sort((a, b) => a - b) : [];
+            const unit = getHabitUnit(habit);
+            completed.forEach(stage => {
+              const span = entry?.stageTimes?.[String(stage)] || null;
+              items.push({
+                kind: 'stage',
+                date: dateStr,
+                refId: habit.id,
+                stage: String(stage),
+                span,
+                label: `${habit.name} ${stage}${unit}`,
+                subLabel: '阶梯打卡',
+                categoryId: habit.categoryId
+              });
+            });
+          });
+        });
+
+        // 2. Manual / timer time logs
+        (state.timeLogs || []).forEach(log => {
+          if (log.date < startDate || log.date > endDate) return;
+          const span = (log.startTime && log.endTime) ? { start: log.startTime, end: log.endTime } : null;
+          items.push({
+            kind: 'manual',
+            date: log.date,
+            refId: log.id,
+            stage: '',
+            span,
+            label: `${log.taskName} ${log.minutes}min`,
+            subLabel: log.note || '手动记录',
+            categoryId: log.categoryId
+          });
+        });
+
+        // 3. Timed daily temporary to-dos
+        Object.keys(state.dailyTodos || {}).forEach(dateStr => {
+          if (dateStr < startDate || dateStr > endDate) return;
+          const list = Array.isArray(state.dailyTodos[dateStr]) ? state.dailyTodos[dateStr] : [];
+          list.forEach(todo => {
+            const mins = Number(todo.minutes || 0);
+            if (mins > 0) {
+              const span = (todo.startTime && todo.endTime) ? { start: todo.startTime, end: todo.endTime } : null;
+              items.push({
+                kind: 'todo',
+                date: dateStr,
+                refId: todo.id,
+                stage: '',
+                span,
+                label: `${todo.text} ${mins}min`,
+                subLabel: '临时事项',
+                categoryId: todo.categoryId || 'cat_life'
+              });
+            }
+          });
+        });
+
+        // Sort: date ascending (or descending? chronological within each date, newest date first for multi-day)
+        items.sort((a, b) => {
+          if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+          const sa = a.span?.start || '99:99';
+          const sb = b.span?.start || '99:99';
+          if (sa !== sb) return sa < sb ? -1 : 1;
+          const ea = a.span?.end || '99:99';
+          const eb = b.span?.end || '99:99';
+          return ea < eb ? -1 : (ea > eb ? 1 : 0);
+        });
+        return items;
       }
 
       // ---------- Rendering: TAB 3 (统计洞察) ----------
@@ -1984,23 +2194,46 @@
         const habit = state.habits.find(h => h.id === habitId);
         if (!habit) return;
         const dayLog = ensureDayLog(ui.selectedDate);
-        const current = Array.isArray(dayLog[habitId]?.completedStages) ? [...dayLog[habitId].completedStages] : [];
+        const prevEntry = dayLog[habitId] || {};
+        const current = Array.isArray(prevEntry.completedStages) ? [...prevEntry.completedStages] : [];
+        const stageTimes = (prevEntry.stageTimes && typeof prevEntry.stageTimes === 'object') ? { ...prevEntry.stageTimes } : {};
         const stages = (habit.stages || []).slice().sort((a, b) => a - b);
+        const u = getHabitUnit(habit);
+        const isTimed = isTimeUnit(u);
 
         if (current.includes(stageNum)) {
-          // Uncheck this stage and any higher stages to preserve progression order
-          dayLog[habitId] = { completedStages: current.filter(s => s < stageNum) };
-          if (dayLog[habitId].completedStages.length === 0) delete dayLog[habitId];
-          const u = getHabitUnit(habit);
+          const remaining = current.filter(s => s < stageNum);
+          Object.keys(stageTimes).forEach(k => {
+            if (Number(k) >= stageNum) delete stageTimes[k];
+          });
+          if (remaining.length === 0) delete dayLog[habitId];
+          else dayLog[habitId] = { completedStages: remaining, stageTimes };
           showToast(`已取消「${habit.name} ${stageNum}${u}」`);
         } else {
-          const u = getHabitUnit(habit);
           const nextCompleted = stages.filter(s => s <= stageNum);
-          dayLog[habitId] = { completedStages: nextCompleted };
+          // Auto-record default HH:MM—HH:MM span for newly completed stages
+          const newlyAdded = nextCompleted.filter(s => !current.includes(s));
+          newlyAdded.forEach(s => {
+            if (!stageTimes[String(s)]) {
+              let dur = 10;
+              if (isTimed) {
+                if (habit.timeMode === 'additive') {
+                  dur = Number(s);
+                } else {
+                  const idx = stages.indexOf(s);
+                  const prevVal = idx > 0 ? stages[idx - 1] : 0;
+                  dur = Math.max(1, Number(s) - Number(prevVal));
+                }
+              }
+              stageTimes[String(s)] = computeDefaultSpan(dur);
+            }
+          });
+          dayLog[habitId] = { completedStages: nextCompleted, stageTimes };
           const nextStage = stages.find(s => !nextCompleted.includes(s));
+          const spanTxt = formatSpanLabel(stageTimes[String(stageNum)]);
           showToast(nextStage
-            ? `已完成「${habit.name} ${stageNum}${u}」，下一目标 ${nextStage}${u}！`
-            : `太棒了！「${habit.name}」今日全部阶梯已达成！`);
+            ? `已完成「${habit.name} ${stageNum}${u}」(${spanTxt})，下一目标 ${nextStage}${u}`
+            : `已完成「${habit.name} ${stageNum}${u}」(${spanTxt})！`);
         }
         saveState();
         renderAll();
@@ -2076,6 +2309,7 @@
           ui.timer.running = false;
         } else {
           if (ui.timer.intervalId) clearInterval(ui.timer.intervalId);
+          if (!ui.timer.startTime) ui.timer.startTime = getNowTimeHHMM();
           ui.timer.running = true;
           ui.timer.intervalId = setInterval(() => {
             ui.timer.elapsedSec += 1;
@@ -2090,6 +2324,7 @@
         ui.timer.intervalId = null;
         ui.timer.running = false;
         ui.timer.elapsedSec = 0;
+        ui.timer.startTime = '';
         updateTimerUI();
       }
 
@@ -2097,13 +2332,17 @@
         const mins = Math.max(1, Math.round(ui.timer.elapsedSec / 60));
         const taskName = document.getElementById('timer-task-name').value.trim() || '专注计时';
         const categoryId = document.getElementById('timer-category-select').value || 'cat_study';
+        const endTime = getNowTimeHHMM();
+        const startTime = ui.timer.startTime || shiftHHMM(endTime, -mins);
         state.timeLogs.push({
           id: uid('tl'),
           date: ui.selectedDate,
           taskName,
           categoryId,
           minutes: mins,
-          note: `计时器记录 (${Math.floor(ui.timer.elapsedSec / 60)}分${ui.timer.elapsedSec % 60}秒)`
+          startTime,
+          endTime,
+          note: `计时器记录 (${startTime}—${endTime})`
         });
         saveState();
         resetTimer();
@@ -2236,6 +2475,8 @@
             showToast('已删除该任务');
             renderAll();
           });
+        } else if (action === 'edit-stage-time') {
+          openTimeRangeModal('stage', ui.selectedDate, habitId, btn.dataset.stage);
         } else if (action === 'toggle-todo') {
           const todoId = btn.dataset.todoId;
           const list = state.dailyTodos?.[ui.selectedDate] || [];
@@ -2285,8 +2526,11 @@
         if (!Array.isArray(state.dailyTodos[ui.selectedDate])) state.dailyTodos[ui.selectedDate] = [];
         const item = { id: uid('todo'), text, done: false };
         if (minutes > 0) {
+          const span = computeDefaultSpan(minutes);
           item.minutes = minutes;
           item.categoryId = categoryId;
+          item.startTime = span.start;
+          item.endTime = span.end;
         }
         state.dailyTodos[ui.selectedDate].push(item);
         saveState();
@@ -2317,10 +2561,15 @@
         const note = document.getElementById('log-note-input').value.trim();
         if (!taskName) return;
 
-        state.timeLogs.push({ id: uid('tl'), date, taskName, categoryId, minutes, note });
+        const startVal = document.getElementById('log-start-time').value;
+        const endVal = document.getElementById('log-end-time').value;
+        const span = (startVal && endVal) ? { start: startVal, end: endVal } : computeDefaultSpan(minutes);
+        state.timeLogs.push({ id: uid('tl'), date, taskName, categoryId, minutes, startTime: span.start, endTime: span.end, note });
         saveState();
         document.getElementById('log-task-input').value = '';
         document.getElementById('log-note-input').value = '';
+        document.getElementById('log-start-time').value = '';
+        document.getElementById('log-end-time').value = '';
         showToast(`已记录「${taskName}」${minutes} 分钟`);
         renderAll();
       });
@@ -2595,7 +2844,95 @@
       });
 
       // Close modals on backdrop click
-      ['modal-habit', 'modal-categories', 'modal-backup', 'modal-confirm'].forEach(id => {
+      // Time Range Edit Modal Logic
+      function openTimeRangeModal(kind, dateStr, refId, stageStr) {
+        let title = '编辑时段备注';
+        let curStart = '';
+        let curEnd = '';
+        if (kind === 'stage') {
+          const habit = state.habits.find(h => h.id === refId);
+          const span = state.habitLogs?.[dateStr]?.[refId]?.stageTimes?.[String(stageStr)];
+          title = `${habit?.name || '阶梯'} ${stageStr}${getHabitUnit(habit)} · 时段`;
+          curStart = span?.start || shiftHHMM(getNowTimeHHMM(), -10);
+          curEnd = span?.end || getNowTimeHHMM();
+        } else if (kind === 'manual') {
+          const log = state.timeLogs.find(l => l.id === refId);
+          title = `${log?.taskName || '时间记录'} · 时段`;
+          curStart = log?.startTime || shiftHHMM(getNowTimeHHMM(), -(log?.minutes || 15));
+          curEnd = log?.endTime || getNowTimeHHMM();
+        } else if (kind === 'todo') {
+          const todo = (state.dailyTodos?.[dateStr] || []).find(t => t.id === refId);
+          title = `${todo?.text || '临时事项'} · 时段`;
+          curStart = todo?.startTime || shiftHHMM(getNowTimeHHMM(), -(todo?.minutes || 15));
+          curEnd = todo?.endTime || getNowTimeHHMM();
+        }
+        document.getElementById('time-range-modal-title').textContent = title;
+        document.getElementById('tr-kind').value = kind;
+        document.getElementById('tr-date').value = dateStr;
+        document.getElementById('tr-id').value = refId;
+        document.getElementById('tr-stage').value = stageStr || '';
+        document.getElementById('tr-start').value = curStart;
+        document.getElementById('tr-end').value = curEnd;
+        openModal('modal-time-range');
+      }
+
+      document.getElementById('timelog-timeline-list').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action="edit-timeline-span"]');
+        if (!btn) return;
+        openTimeRangeModal(btn.dataset.kind, btn.dataset.date, btn.dataset.refId, btn.dataset.stage);
+      });
+
+      document.getElementById('time-range-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const kind = document.getElementById('tr-kind').value;
+        const dateStr = document.getElementById('tr-date').value;
+        const refId = document.getElementById('tr-id').value;
+        const stageStr = document.getElementById('tr-stage').value;
+        const start = document.getElementById('tr-start').value;
+        const end = document.getElementById('tr-end').value;
+        if (!start || !end) return;
+
+        if (kind === 'stage') {
+          const entry = state.habitLogs?.[dateStr]?.[refId];
+          if (entry) {
+            if (!entry.stageTimes || typeof entry.stageTimes !== 'object') entry.stageTimes = {};
+            entry.stageTimes[String(stageStr)] = { start, end };
+          }
+        } else if (kind === 'manual') {
+          const log = state.timeLogs.find(l => l.id === refId);
+          if (log) { log.startTime = start; log.endTime = end; }
+        } else if (kind === 'todo') {
+          const todo = (state.dailyTodos?.[dateStr] || []).find(t => t.id === refId);
+          if (todo) { todo.startTime = start; todo.endTime = end; }
+        }
+        saveState();
+        closeModal('modal-time-range');
+        showToast(`已更新时段：${start}—${end}`);
+        renderAll();
+      });
+
+      document.getElementById('tr-clear-btn').addEventListener('click', () => {
+        const kind = document.getElementById('tr-kind').value;
+        const dateStr = document.getElementById('tr-date').value;
+        const refId = document.getElementById('tr-id').value;
+        const stageStr = document.getElementById('tr-stage').value;
+        if (kind === 'stage') {
+          const entry = state.habitLogs?.[dateStr]?.[refId];
+          if (entry?.stageTimes) delete entry.stageTimes[String(stageStr)];
+        } else if (kind === 'manual') {
+          const log = state.timeLogs.find(l => l.id === refId);
+          if (log) { delete log.startTime; delete log.endTime; }
+        } else if (kind === 'todo') {
+          const todo = (state.dailyTodos?.[dateStr] || []).find(t => t.id === refId);
+          if (todo) { delete todo.startTime; delete todo.endTime; }
+        }
+        saveState();
+        closeModal('modal-time-range');
+        showToast('已清除该条时段备注');
+        renderAll();
+      });
+
+      ['modal-habit', 'modal-categories', 'modal-backup', 'modal-confirm', 'modal-time-range'].forEach(id => {
         document.getElementById(id).addEventListener('click', e => {
           if (e.target.id === id) closeModal(id);
         });

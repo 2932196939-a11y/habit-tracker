@@ -157,10 +157,14 @@
               <span class="text-xs font-normal text-stone-500 bg-stone-200/70 px-2 py-0.5 rounded-full">完成当前阶梯自动进入下一档</span>
             </h2>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <select id="habit-filter-category" class="text-xs px-2.5 py-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 focus:outline-none">
               <option value="all">全部分类</option>
             </select>
+            <button id="btn-toggle-all-collapse" type="button" class="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-100 text-stone-700 text-xs font-medium transition flex items-center gap-1">
+              <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+              <span id="toggle-all-collapse-label">全部收起</span>
+            </button>
             <button id="btn-add-tiered-habit" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
               <i data-lucide="plus" class="w-4 h-4"></i>
               <span>新建阶梯任务</span>
@@ -227,90 +231,106 @@
 
     <!-- ==================== TAB 2: 时间记录 ==================== -->
     <section id="view-timelog" class="hidden space-y-6">
-      <!-- Top Row: Live Timer + Quick Manual Entry -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <!-- Live Timer Card -->
-        <div class="lg:col-span-5 card-surface rounded-2xl p-5 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-sm font-bold text-stone-900 flex items-center gap-1.5">
-                <i data-lucide="timer" class="w-4 h-4 text-indigo-600"></i>
-                <span>专注计时器</span>
-              </h2>
-              <span id="timer-status-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">待机</span>
+      <!-- Quick Manual Log Card (Full Width, Focus Timer Removed) -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-teal-600"></i>
+            <span>快速补录时间</span>
+          </h2>
+          <span class="text-[11px] text-stone-500">阶梯任务与带耗时临时事项会自动同步，此处用于补充其他活动</span>
+        </div>
+        <form id="quick-log-form" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="log-task-input" type="text" required placeholder="项目名称（如：论文写作）" list="task-suggestions" class="px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+            <select id="log-category-select" class="px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-800"></select>
+            <input id="log-date-input" type="date" required class="px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-800" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center border border-stone-200 rounded-xl overflow-hidden bg-white">
+              <input id="log-minutes-input" type="number" min="1" max="1440" value="30" required class="w-20 px-3 py-2 text-sm font-semibold text-stone-900 focus:outline-none" />
+              <span class="px-2.5 py-2 text-xs text-stone-500 bg-stone-50 border-l border-stone-200">分钟</span>
             </div>
-            <div class="grid grid-cols-2 gap-2.5 mb-4">
-              <input id="timer-task-name" type="text" placeholder="正在做什么？如：专业阅读" class="px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" list="task-suggestions" />
-              <select id="timer-category-select" class="px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-800"></select>
-            </div>
-            <div class="text-center py-3 bg-[#F8F7F4] rounded-xl border border-stone-200/80 mb-4">
-              <div id="timer-display" class="text-4xl font-bold tracking-wider font-mono text-stone-900">00:00:00</div>
-              <p class="text-[11px] text-stone-500 mt-1">保存时自动按分钟计入当前所选日期</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-quick-min="10" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">10m</button>
+              <button type="button" data-quick-min="20" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">20m</button>
+              <button type="button" data-quick-min="30" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">30m</button>
+              <button type="button" data-quick-min="45" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">45m</button>
+              <button type="button" data-quick-min="60" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">60m</button>
             </div>
           </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-stone-500">时段(可选)：</span>
+            <input id="log-start-time" type="time" class="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-800" />
+            <span class="text-stone-400">—</span>
+            <input id="log-end-time" type="time" class="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-800" />
+            <span class="text-[11px] text-stone-400">留空则按当前时间自动推算</span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+            <input id="log-note-input" type="text" placeholder="备注（可选，例如：读完第3章）" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-sm font-medium transition whitespace-nowrap">
+              记录时间
+            </button>
+          </div>
+        </form>
+        <datalist id="task-suggestions"></datalist>
+      </div>
+
+      <!-- 24-Hour Interactive Clock Timeline Card (图1 24小时时钟图) -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-stone-900 flex items-center gap-2">
+              <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
+              <span>24小时时钟时间轴</span>
+            </h3>
+            <p class="text-xs text-stone-500 mt-0.5">点击色块查看详情，点击空白环区可直接在该时段添加记录</p>
+          </div>
           <div class="flex items-center gap-2">
-            <button id="timer-toggle-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-sm font-medium transition flex items-center justify-center gap-1.5">
-              <i data-lucide="play" class="w-4 h-4"></i>
-              <span>开始计时</span>
+            <button id="clock-prev-day" type="button" class="w-8 h-8 rounded-lg border border-stone-200 hover:bg-stone-100 flex items-center justify-center text-stone-700" title="前一天">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </button>
-            <button id="timer-save-btn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition disabled:opacity-40" disabled>
-              保存
+            <span id="clock-date-label" class="text-xs sm:text-sm font-bold text-stone-800 min-w-[120px] text-center"></span>
+            <button id="clock-next-day" type="button" class="w-8 h-8 rounded-lg border border-stone-200 hover:bg-stone-100 flex items-center justify-center text-stone-700" title="后一天">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
-            <button id="timer-reset-btn" type="button" class="px-3 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 text-sm transition" title="重置">
-              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <button id="btn-clock-quick-add" type="button" class="px-3 py-1.5 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs font-medium transition flex items-center gap-1 whitespace-nowrap">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>添加时段</span>
             </button>
           </div>
         </div>
 
-        <!-- Quick Manual Log Card -->
-        <div class="lg:col-span-7 card-surface rounded-2xl p-5 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-sm font-bold text-stone-900 flex items-center gap-1.5">
-                <i data-lucide="plus-circle" class="w-4 h-4 text-teal-600"></i>
-                <span>快速补录时间</span>
-              </h2>
-              <span class="text-[11px] text-stone-500">阶梯任务打卡会自动同步，此处用于补充其他活动</span>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <!-- Left: 24h Circular Clock SVG -->
+          <div class="lg:col-span-6 flex flex-col items-center justify-center relative py-2">
+            <div class="relative w-full max-w-[300px] aspect-square flex items-center justify-center">
+              <!-- Mini Day Coverage Ring (top-right, inspired by screenshot) -->
+              <div class="absolute top-0 right-0 flex flex-col items-center">
+                <svg id="clock-mini-donut" viewBox="0 0 48 48" class="w-12 h-12"></svg>
+                <span id="clock-mini-label" class="text-[10px] font-medium text-stone-500 -mt-0.5">已记录</span>
+              </div>
+              <svg id="clock-ring-svg" viewBox="0 0 300 300" class="w-full h-full select-none cursor-pointer"></svg>
             </div>
-            <form id="quick-log-form" class="space-y-3">
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <input id="log-task-input" type="text" required placeholder="项目名称（如：论文写作）" list="task-suggestions" class="px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
-                <select id="log-category-select" class="px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-800"></select>
-                <input id="log-date-input" type="date" required class="px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-800" />
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <div class="flex items-center border border-stone-200 rounded-xl overflow-hidden bg-white">
-                  <input id="log-minutes-input" type="number" min="1" max="1440" value="30" required class="w-20 px-3 py-2 text-sm font-semibold text-stone-900 focus:outline-none" />
-                  <span class="px-2.5 py-2 text-xs text-stone-500 bg-stone-50 border-l border-stone-200">分钟</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" data-quick-min="10" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">10m</button>
-                  <button type="button" data-quick-min="20" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">20m</button>
-                  <button type="button" data-quick-min="30" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">30m</button>
-                  <button type="button" data-quick-min="45" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">45m</button>
-                  <button type="button" data-quick-min="60" class="quick-min-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">60m</button>
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-2 text-xs">
-                <span class="text-stone-500">时段(可选)：</span>
-                <input id="log-start-time" type="time" class="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-800" />
-                <span class="text-stone-400">—</span>
-                <input id="log-end-time" type="time" class="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-800" />
-                <span class="text-[11px] text-stone-400">留空则按当前时间自动推算</span>
-              </div>
-              <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
-                <input id="log-note-input" type="text" placeholder="备注（可选，例如：读完第3章）" class="flex-1 px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
-                <button type="submit" class="px-5 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-sm font-medium transition whitespace-nowrap">
-                  记录时间
-                </button>
-              </div>
-            </form>
           </div>
-          <datalist id="task-suggestions"></datalist>
+
+          <!-- Right: Selected Segment Detail Card + Quick Slot Pills -->
+          <div class="lg:col-span-6 space-y-3">
+            <div id="clock-detail-panel" class="p-4 rounded-xl bg-[#F8F7F4] border border-stone-200/80 min-h-[112px] flex flex-col justify-center">
+              <!-- Populated when clicking a segment or showing day summary -->
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-stone-700">当日时段列表（点击高亮查看）</span>
+                <span id="clock-slots-count" class="text-[11px] text-stone-400"></span>
+              </div>
+              <div id="clock-slots-list" class="space-y-1.5 max-h-[210px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Period Switcher (Day / Week / Month) -->
+      <!-- Period Switcher (Day / Week / Month) + Unified Visual Time Detail Records -->
       <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
           <div class="flex items-center gap-1 bg-[#EFECE6] p-1 rounded-xl w-fit">
@@ -333,42 +353,18 @@
         <!-- Period Summary Metrics -->
         <div id="timelog-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
-        <!-- Two Columns: Per-Item Time Distribution & Detailed Log List -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-1">
-          <!-- Left: Time Spent by Item -->
-          <div class="lg:col-span-6 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-stone-900">各项目耗时分布</h3>
-              <span id="timelog-item-count" class="text-xs text-stone-500"></span>
-            </div>
-            <div id="timelog-item-breakdown" class="space-y-3"></div>
-          </div>
-
-          <!-- Right: Chronological Entries -->
-          <div class="lg:col-span-6 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-bold text-stone-900">时间明细记录</h3>
-              <select id="timelog-filter-cat" class="text-xs px-2.5 py-1 rounded-lg border border-stone-200 bg-white text-stone-700">
-                <option value="all">全部分类</option>
-              </select>
-            </div>
-            <div id="timelog-entries-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1"></div>
-          </div>
-        </div>
-
-        <!-- By-Time Chronological Timeline (按时间统计) -->
-        <div class="pt-5 border-t border-stone-100 space-y-3">
+        <!-- Unified Visual Time Detail Records (时间明细记录 · 耗时分布进度条样式 + 分类筛选) -->
+        <div class="space-y-3 pt-1">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm sm:text-base font-bold text-stone-900 flex items-center gap-2">
-                <i data-lucide="clock-3" class="w-4 h-4 text-indigo-600"></i>
-                <span>按时间统计（时间轴）</span>
-              </h3>
-              <p class="text-xs text-stone-500 mt-0.5">按具体时段顺序展示每档打卡与记录，点击任意条目可修改起止时间</p>
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm sm:text-base font-bold text-stone-900">时间明细记录</h3>
+              <span id="timelog-entries-count" class="text-xs text-stone-500"></span>
             </div>
-            <span id="timelog-timeline-count" class="text-xs text-stone-500"></span>
+            <select id="timelog-filter-cat" class="text-xs px-3 py-1.5 rounded-xl border border-stone-200 bg-white text-stone-700 focus:outline-none">
+              <option value="all">全部分类</option>
+            </select>
           </div>
-          <div id="timelog-timeline-list" class="space-y-2"></div>
+          <div id="timelog-entries-list" class="space-y-2.5"></div>
         </div>
       </div>
     </section>
@@ -657,6 +653,46 @@
     </div>
   </div>
 
+  <!-- Clock Quick Add Modal (在24小时时钟上添加时段记录) -->
+  <div id="modal-clock-add" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-stone-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-stone-900">在时钟轴上添加记录</h3>
+        <button type="button" data-close-modal="modal-clock-add" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="clock-add-form" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-stone-700 mb-1">项目名称</label>
+          <input id="ca-task" type="text" required placeholder="如：看B站视频 / 论文写作" list="task-suggestions" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-700 mb-1">所属分类</label>
+          <select id="ca-category" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-800"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1">开始时间</label>
+            <input id="ca-start" type="time" required class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-700 mb-1">结束时间</label>
+            <input id="ca-end" type="time" required class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-800" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-stone-700 mb-1">备注（可选）</label>
+          <input id="ca-note" type="text" placeholder="记录细节或心得" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-stone-100">
+          <button type="button" data-close-modal="modal-clock-add" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-stone-600 hover:bg-stone-100">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#1C1917] hover:bg-stone-800 text-white">添加到时钟</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Time Range Edit Modal (时段备注编辑) -->
   <div id="modal-time-range" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-stone-200 space-y-4">
@@ -821,7 +857,9 @@
           // Daily temporary / ad-hoc to-do items keyed by YYYY-MM-DD
           dailyTodos: {},
           // Daily sleep/wake check-in times keyed by YYYY-MM-DD: { wake, napStart, napWake, sleep }
-          sleepLogs: {}
+          sleepLogs: {},
+          // Collapsed tiered habit IDs map: { [habitId]: true }
+          collapsedHabits: {}
         };
       }
 
@@ -910,14 +948,10 @@
         timelogPeriod: 'day', // 'day' | 'week' | 'month'
         timelogAnchorDate: getTodayStr(),
         timelogCatFilter: 'all',
+        clockDate: getTodayStr(),
+        clockSelectedKey: '',
         statsRange: '7', // '7' | '30' | 'month' | 'all'
         heatmapHabitId: 'all',
-        timer: {
-          running: false,
-          elapsedSec: 0,
-          intervalId: null,
-          startTime: ''
-        },
         confirmCallback: null
       };
 
@@ -937,6 +971,7 @@
               if (!parsed.dailyTodos || typeof parsed.dailyTodos !== 'object') parsed.dailyTodos = {};
             if (!parsed.sleepLogs || typeof parsed.sleepLogs !== 'object') parsed.sleepLogs = {};
               if (!parsed.sleepLogs || typeof parsed.sleepLogs !== 'object') parsed.sleepLogs = {};
+              if (!parsed.collapsedHabits || typeof parsed.collapsedHabits !== 'object') parsed.collapsedHabits = {};
               return parsed;
             }
           }
@@ -1212,10 +1247,10 @@
         timelogFilter.innerHTML = optsAll;
         timelogFilter.value = ui.timelogCatFilter;
 
-        const timerCat = document.getElementById('timer-category-select');
-        const prevTimerCat = timerCat.value;
-        timerCat.innerHTML = optsPlain;
-        if (prevTimerCat && state.categories.some(c => c.id === prevTimerCat)) timerCat.value = prevTimerCat;
+        const caCat = document.getElementById('ca-category');
+        const prevCaCat = caCat.value;
+        caCat.innerHTML = optsPlain;
+        if (prevCaCat && state.categories.some(c => c.id === prevCaCat)) caCat.value = prevCaCat;
 
         const logCat = document.getElementById('log-category-select');
         const prevLogCat = logCat.value;
@@ -1348,17 +1383,44 @@
               </span>`
             ).join('');
 
+            const isCollapsed = Boolean(state.collapsedHabits?.[habit.id]);
+            if (isCollapsed) {
+              return `
+                <div class="card-surface rounded-2xl px-4 py-3.5 flex items-center justify-between gap-2 hover:border-stone-300 transition">
+                  <button type="button" data-action="toggle-collapse-habit" data-habit-id="${habit.id}" class="flex items-center gap-2 flex-wrap text-left flex-1 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+                    <h3 class="text-base font-bold text-stone-900 truncate">${escapeHtml(habit.name)}</h3>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+                  </button>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-action="toggle-collapse-habit" data-habit-id="${habit.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700" title="展开">
+                      <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" data-action="edit-habit" data-habit-id="${habit.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700" title="编辑">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" data-action="delete-habit" data-habit-id="${habit.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600" title="删除">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }
+
             return `
               <div class="card-surface rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-stone-300 transition">
                 <div class="space-y-3">
                   <!-- Header -->
                   <div class="flex items-start justify-between gap-2">
-                    <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" data-action="toggle-collapse-habit" data-habit-id="${habit.id}" class="flex items-center gap-2 flex-wrap text-left flex-1 min-w-0">
                       <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
                       <h3 class="text-base font-bold text-stone-900">${escapeHtml(habit.name)}</h3>
                       <span class="text-[11px] font-medium px-2 py-0.5 rounded-full" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
-                    </div>
+                    </button>
                     <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-action="toggle-collapse-habit" data-habit-id="${habit.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700" title="收起">
+                        <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                      </button>
                       <button type="button" data-action="edit-habit" data-habit-id="${habit.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700" title="编辑">
                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                       </button>
@@ -1432,6 +1494,10 @@
             `;
           }).join('');
         }
+
+        const allCollapsed = tieredHabits.length > 0 && tieredHabits.every(h => Boolean(state.collapsedHabits?.[h.id]));
+        const collapseAllLabel = document.getElementById('toggle-all-collapse-label');
+        if (collapseAllLabel) collapseAllLabel.textContent = allCollapsed ? '全部展开' : '全部收起';
 
         // Render Non-Timed Habits
         const nonTimedGrid = document.getElementById('nontimed-habits-grid');
@@ -1571,28 +1637,224 @@
         };
       }
 
+      function hhmmToMinutes(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return null;
+        const [h, m] = hhmm.split(':').map(Number);
+        if (isNaN(h) || isNaN(m)) return null;
+        return h * 60 + m;
+      }
+
+      function computeSpanDuration(start, end) {
+        const s = hhmmToMinutes(start);
+        const e = hhmmToMinutes(end);
+        if (s === null || e === null) return 0;
+        let diff = e - s;
+        if (diff <= 0) diff += 1440;
+        return Math.max(1, diff);
+      }
+
+      function polarToCartesian(cx, cy, r, angleDeg) {
+        const rad = (angleDeg - 90) * Math.PI / 180;
+        return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+      }
+
+      function describeArcSector(cx, cy, rOuter, rInner, startDeg, endDeg) {
+        const sweep = Math.max(1.2, endDeg - startDeg);
+        const clampedEnd = startDeg + Math.min(359.5, sweep);
+        const largeArc = (clampedEnd - startDeg) > 180 ? 1 : 0;
+        const p1 = polarToCartesian(cx, cy, rOuter, startDeg);
+        const p2 = polarToCartesian(cx, cy, rOuter, clampedEnd);
+        const p3 = polarToCartesian(cx, cy, rInner, clampedEnd);
+        const p4 = polarToCartesian(cx, cy, rInner, startDeg);
+        return [
+          `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+          `A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+          `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+          `A ${rInner} ${rInner} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+          'Z'
+        ].join(' ');
+      }
+
+      function renderClockTimeline() {
+        const cDate = ui.clockDate || ui.selectedDate;
+        document.getElementById('clock-date-label').textContent = `${cDate} ${getWeekdayLabel(cDate)}`;
+
+        const items = getTimelineEntries(cDate, cDate).map((it, idx) => ({
+          ...it,
+          itemKey: `${it.kind}_${it.refId}_${it.stage || idx}`
+        }));
+
+        const timedItems = items.filter(it => it.span && it.span.start && it.span.end);
+        const totalClockMins = timedItems.reduce((sum, it) => sum + computeSpanDuration(it.span.start, it.span.end), 0);
+        const pctDay = Math.min(100, Math.round((totalClockMins / 1440) * 100));
+
+        // Mini coverage donut (top-right)
+        const miniSvg = document.getElementById('clock-mini-donut');
+        const rMini = 17;
+        const circ = 2 * Math.PI * rMini;
+        const dash = (pctDay / 100) * circ;
+        miniSvg.innerHTML = `
+          <circle cx="24" cy="24" r="${rMini}" fill="none" stroke="#E7E5E0" stroke-width="6"></circle>
+          <circle cx="24" cy="24" r="${rMini}" fill="none" stroke="#4F46E5" stroke-width="6"
+            stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 24 24)" stroke-linecap="round"></circle>
+          <text x="24" y="27" text-anchor="middle" font-size="10" font-weight="700" fill="#1C1917">${pctDay}%</text>
+        `;
+        document.getElementById('clock-mini-label').textContent = totalClockMins > 0 ? formatMinutesShort(totalClockMins) : '0m';
+
+        // 24-Hour Clock SVG
+        const svg = document.getElementById('clock-ring-svg');
+        const cx = 150, cy = 150;
+        const rOuter = 136, rInner = 86, rTickOuter = 80, rTickInner = 74, rTickMajor = 69, rNum = 56;
+
+        let svgParts = [];
+        // Base outer ring (clickable blank area to add at that hour!)
+        svgParts.push(`<circle cx="${cx}" cy="${cy}" r="${(rOuter + rInner) / 2}" fill="none" stroke="#EFECE6" stroke-width="${rOuter - rInner}" data-clock-bg="1"></circle>`);
+        svgParts.push(`<circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="#E7E5E0" stroke-width="1"></circle>`);
+        svgParts.push(`<circle cx="${cx}" cy="${cy}" r="${rInner}" fill="#FFFFFF" stroke="#E7E5E0" stroke-width="1"></circle>`);
+
+        // 24 hour ticks + half-hour ticks
+        for (let h = 0; h < 24; h++) {
+          const deg = h * 15;
+          const isMajor = (h % 6 === 0);
+          const pOut = polarToCartesian(cx, cy, rTickOuter, deg);
+          const pIn = polarToCartesian(cx, cy, isMajor ? rTickMajor : rTickInner, deg);
+          svgParts.push(`<line x1="${pOut.x.toFixed(1)}" y1="${pOut.y.toFixed(1)}" x2="${pIn.x.toFixed(1)}" y2="${pIn.y.toFixed(1)}" stroke="${isMajor ? '#57534E' : '#A8A29E'}" stroke-width="${isMajor ? '1.8' : '1'}" />`);
+        }
+
+        // Major hour labels: 0 (top), 6 (right), 12 (bottom), 18 (left)
+        [0, 6, 12, 18].forEach(h => {
+          const p = polarToCartesian(cx, cy, rNum, h * 15);
+          svgParts.push(`<text x="${p.x.toFixed(1)}" y="${(p.y + 4.5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="#44403C">${h}</text>`);
+        });
+
+        // Colored time arc segments
+        timedItems.forEach(item => {
+          const cat = getCategory(item.categoryId);
+          const sMin = hhmmToMinutes(item.span.start);
+          const eMin = hhmmToMinutes(item.span.end);
+          if (sMin === null || eMin === null) return;
+          const isSelected = ui.clockSelectedKey === item.itemKey;
+          const segOuter = isSelected ? rOuter + 4 : rOuter - 1;
+          const segInner = isSelected ? rInner - 2 : rInner + 1;
+
+          const drawArc = (aMin, bMin) => {
+            const startDeg = (aMin / 1440) * 360;
+            const endDeg = (bMin / 1440) * 360;
+            const d = describeArcSector(cx, cy, segOuter, segInner, startDeg, endDeg);
+            svgParts.push(`
+              <path d="${d}" fill="${cat.color}" fill-opacity="${isSelected ? '0.95' : '0.78'}"
+                stroke="#FFFFFF" stroke-width="${isSelected ? '2' : '1'}"
+                data-clock-item="${item.itemKey}" class="transition-opacity hover:opacity-100 cursor-pointer">
+                <title>${item.span.start}—${item.span.end} ${escapeHtml(item.label)}</title>
+              </path>
+            `);
+          };
+
+          if (eMin >= sMin) {
+            drawArc(sMin, Math.max(sMin + 5, eMin));
+          } else {
+            // Spans across midnight
+            drawArc(sMin, 1440);
+            drawArc(0, Math.max(5, eMin));
+          }
+        });
+
+        // Center date & count summary
+        svgParts.push(`<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#78716C">${cDate.slice(5)}</text>`);
+        svgParts.push(`<text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="13" font-weight="700" fill="#1C1917">${timedItems.length} 段</text>`);
+        svg.innerHTML = svgParts.join('');
+
+        // Detail panel
+        const selected = items.find(it => it.itemKey === ui.clockSelectedKey) || timedItems[0] || items[0] || null;
+        if (selected && !ui.clockSelectedKey) ui.clockSelectedKey = selected.itemKey;
+        const detailEl = document.getElementById('clock-detail-panel');
+        if (!selected) {
+          detailEl.innerHTML = `
+            <div class="text-center space-y-1.5">
+              <div class="text-sm font-semibold text-stone-700">${cDate} ${getWeekdayLabel(cDate)} 时钟图</div>
+              <p class="text-xs text-stone-400">暂无时段数据，点击左侧时钟圆环任意位置或右上角「添加时段」开始记录</p>
+            </div>
+          `;
+        } else {
+          const cat = getCategory(selected.categoryId);
+          const spanText = formatSpanLabel(selected.span);
+          const spanDur = selected.span ? computeSpanDuration(selected.span.start, selected.span.end) : 0;
+          detailEl.innerHTML = `
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:${cat.color}"></span>
+                  <span class="text-base font-bold text-stone-900">${escapeHtml(selected.label)}</span>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-full" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+                </div>
+                <span class="text-xs font-mono font-bold text-stone-800 shrink-0">${spanText || '未设时段'}</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+                <span>${escapeHtml(selected.subLabel)}${spanDur > 0 ? ` · 时段跨度 ${formatMinutes(spanDur)}` : ''}</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-action="edit-timeline-span"
+                    data-kind="${selected.kind}" data-date="${selected.date}" data-ref-id="${selected.refId}" data-stage="${selected.stage || ''}"
+                    class="px-2.5 py-1 rounded-lg bg-white border border-stone-200 hover:border-indigo-400 hover:text-indigo-700 text-stone-700 text-xs font-medium transition">
+                    修改时段
+                  </button>
+                  ${selected.kind === 'manual' ? `
+                    <button type="button" data-action="delete-timelog" data-log-id="${selected.refId}"
+                      class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-medium transition">
+                      删除
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Compact clickable slots list below detail panel
+        document.getElementById('clock-slots-count').textContent = `共 ${items.length} 条`;
+        const slotsEl = document.getElementById('clock-slots-list');
+        if (items.length === 0) {
+          slotsEl.innerHTML = `<div class="py-4 text-center text-stone-400 text-xs bg-[#F8F7F4] rounded-xl">暂无数据</div>`;
+        } else {
+          slotsEl.innerHTML = items.map(it => {
+            const cat = getCategory(it.categoryId);
+            const isSel = selected && selected.itemKey === it.itemKey;
+            const spanText = formatSpanLabel(it.span);
+            return `
+              <button type="button" data-select-clock-item="${it.itemKey}"
+                class="w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition ${isSel ? 'border-stone-900 bg-white shadow-xs' : 'border-stone-200/70 bg-[#F8F7F4] hover:bg-white'}">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${cat.color}"></span>
+                  <span class="font-mono text-xs font-semibold text-stone-700 shrink-0">${spanText || '未设时段'}</span>
+                  <span class="text-xs font-medium text-stone-900 truncate">${escapeHtml(it.label)}</span>
+                </div>
+                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+              </button>
+            `;
+          }).join('');
+        }
+      }
+
       function renderTimelogView() {
         document.getElementById('log-date-input').value = ui.selectedDate;
         const range = getTimelogRange();
         document.getElementById('timelog-period-label').textContent = range.label;
+
+        // Render 24h Interactive Clock
+        renderClockTimeline();
 
         const allEntries = getAllTimeEntries().filter(e => e.date >= range.start && e.date <= range.end);
         const totalMins = allEntries.reduce((s, e) => s + e.minutes, 0);
         const studyMins = allEntries.filter(e => e.categoryId === 'cat_study').reduce((s, e) => s + e.minutes, 0);
         const entMins = allEntries.filter(e => e.categoryId === 'cat_ent').reduce((s, e) => s + e.minutes, 0);
 
-        // Group by taskName
+        // Find top task for KPI card
         const byTask = {};
         allEntries.forEach(e => {
           const key = `${e.taskName}__${e.categoryId}`;
-          if (!byTask[key]) {
-            byTask[key] = { taskName: e.taskName, categoryId: e.categoryId, minutes: 0, count: 0 };
-          }
+          if (!byTask[key]) byTask[key] = { taskName: e.taskName, minutes: 0 };
           byTask[key].minutes += e.minutes;
-          byTask[key].count += 1;
         });
-        const sortedTasks = Object.values(byTask).sort((a, b) => b.minutes - a.minutes);
-        const topTask = sortedTasks[0];
+        const topTask = Object.values(byTask).sort((a, b) => b.minutes - a.minutes)[0];
         const activeDays = new Set(allEntries.map(e => e.date)).size;
         const avgPerActiveDay = activeDays > 0 ? Math.round(totalMins / activeDays) : 0;
 
@@ -1620,108 +1882,50 @@
           </div>
         `;
 
-        // Left: Per-item breakdown
-        document.getElementById('timelog-item-count').textContent = `共 ${sortedTasks.length} 个项目`;
-        const breakdownEl = document.getElementById('timelog-item-breakdown');
-        if (sortedTasks.length === 0) {
-          breakdownEl.innerHTML = `<div class="py-10 text-center text-stone-400 text-sm bg-[#F8F7F4] rounded-xl">该时间段内暂无时间记录</div>`;
-        } else {
-          breakdownEl.innerHTML = sortedTasks.map(item => {
-            const cat = getCategory(item.categoryId);
-            const pct = totalMins > 0 ? Math.round((item.minutes / totalMins) * 100) : 0;
-            return `
-              <div class="p-3 rounded-xl bg-[#F8F7F4] border border-stone-200/60 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
-                    <span class="text-sm font-semibold text-stone-900 truncate">${escapeHtml(item.taskName)}</span>
-                    <span class="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
-                  </div>
-                  <div class="text-right shrink-0">
-                    <span class="text-sm font-bold text-stone-900">${formatMinutes(item.minutes)}</span>
-                    <span class="text-xs text-stone-400 ml-1">${pct}%</span>
-                  </div>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-stone-200/80 overflow-hidden">
-                  <div class="h-full rounded-full" style="width:${pct}%; background:${cat.color}"></div>
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
-
-        // Right: Detailed entries list
+        // Unified Visual Time Detail Records (耗时分布进度条样式 + 分类筛选)
         const filteredEntries = allEntries.filter(e => ui.timelogCatFilter === 'all' || e.categoryId === ui.timelogCatFilter);
+        const filteredTotal = filteredEntries.reduce((s, e) => s + e.minutes, 0);
+        document.getElementById('timelog-entries-count').textContent = `共 ${filteredEntries.length} 条 · ${formatMinutes(filteredTotal)}`;
+
         const listEl = document.getElementById('timelog-entries-list');
         if (filteredEntries.length === 0) {
-          listEl.innerHTML = `<div class="py-10 text-center text-stone-400 text-sm bg-[#F8F7F4] rounded-xl">暂无明细记录</div>`;
+          listEl.innerHTML = `<div class="py-10 text-center text-stone-400 text-sm bg-[#F8F7F4] rounded-xl">该筛选条件下暂无时间明细记录</div>`;
         } else {
           listEl.innerHTML = filteredEntries.map(e => {
             const cat = getCategory(e.categoryId);
+            const pct = filteredTotal > 0 ? Math.round((e.minutes / filteredTotal) * 100) : 0;
+            const sourceBadge = e.source === 'habit'
+              ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-stone-200/70 text-stone-600">习惯同步</span>'
+              : (e.source === 'todo'
+                ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-700">临时事项</span>'
+                : '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700">手动记录</span>');
             return `
-              <div class="p-3 rounded-xl border border-stone-200/80 bg-white flex items-center justify-between gap-3">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="text-xs font-mono text-stone-400">${e.date.slice(5)}</span>
-                    <span class="text-sm font-semibold text-stone-900">${escapeHtml(e.taskName)}</span>
-                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
-                    ${e.source === 'habit'
-                      ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-500">习惯同步</span>'
-                      : (e.source === 'todo'
-                        ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-700">临时事项</span>'
-                        : '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700">手动记录</span>')}
+              <div class="p-3.5 rounded-xl bg-[#F8F7F4] border border-stone-200/70 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+                    <span class="text-xs font-mono text-stone-400 shrink-0">${e.date.slice(5)}</span>
+                    <span class="text-sm font-semibold text-stone-900 truncate">${escapeHtml(e.taskName)}</span>
+                    <span class="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
+                    ${sourceBadge}
                   </div>
-                  ${e.note ? `<p class="text-xs text-stone-500 mt-1 truncate">${escapeHtml(e.note)}</p>` : ''}
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-sm font-bold text-stone-900">${formatMinutes(e.minutes)}</span>
+                    <span class="text-xs text-stone-400 w-8 text-right">${pct}%</span>
+                    ${e.source === 'manual' ? `
+                      <button type="button" data-action="delete-timelog" data-log-id="${e.id}" class="p-1 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600" title="删除记录">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    ` : ''}
+                  </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-sm font-bold text-stone-800">${e.minutes}m</span>
-                  ${e.source === 'manual' ? `
-                    <button type="button" data-action="delete-timelog" data-log-id="${e.id}" class="p-1 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600" title="删除记录">
-                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                  ` : ''}
+                <div class="w-full h-2 rounded-full bg-stone-200/80 overflow-hidden">
+                  <div class="h-full rounded-full transition-all" style="width:${pct}%; background:${cat.color}"></div>
                 </div>
+                ${e.note ? `<p class="text-xs text-stone-500 truncate">${escapeHtml(e.note)}</p>` : ''}
               </div>
             `;
           }).join('');
-        }
-
-        // Render By-Time Chronological Timeline (按时间统计)
-        const timelineItems = getTimelineEntries(range.start, range.end)
-          .filter(it => ui.timelogCatFilter === 'all' || it.categoryId === ui.timelogCatFilter);
-        document.getElementById('timelog-timeline-count').textContent = `共 ${timelineItems.length} 段记录`;
-        const timelineEl = document.getElementById('timelog-timeline-list');
-        if (timelineItems.length === 0) {
-          timelineEl.innerHTML = `<div class="py-8 text-center text-stone-400 text-xs bg-[#F8F7F4] rounded-xl">该时间段内暂无按时段记录，打卡阶梯任务或手动补录后会自动生成时间轴</div>`;
-        } else {
-          // Group by date if week/month, or show flat chronological list for single day
-          const multiDay = range.start !== range.end;
-          let html = '';
-          let lastDate = '';
-          timelineItems.forEach(item => {
-            if (multiDay && item.date !== lastDate) {
-              lastDate = item.date;
-              html += `<div class="text-xs font-bold text-stone-500 pt-2 pb-0.5">${item.date} (${getWeekdayLabel(item.date)})</div>`;
-            }
-            const cat = getCategory(item.categoryId);
-            const spanText = formatSpanLabel(item.span);
-            html += `
-              <div class="p-3 rounded-xl border border-stone-200/80 bg-[#F8F7F4] flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
-                  <button type="button" data-action="edit-timeline-span"
-                    data-kind="${item.kind}" data-date="${item.date}" data-ref-id="${item.refId}" data-stage="${item.stage || ''}"
-                    class="font-mono text-xs font-semibold px-2.5 py-1 rounded-lg border transition shrink-0 ${spanText ? 'bg-white border-stone-300 text-stone-900 hover:border-indigo-400 hover:text-indigo-700' : 'bg-white border-dashed border-stone-300 text-stone-400 hover:text-stone-700'}"
-                    title="点击修改时段">
-                    ${spanText || '+ 补填时段'}
-                  </button>
-                  <span class="text-sm font-semibold text-stone-900">${escapeHtml(item.label)}</span>
-                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
-                </div>
-                <span class="text-xs font-medium text-stone-500 shrink-0">${escapeHtml(item.subLabel)}</span>
-              </div>
-            `;
-          });
-          timelineEl.innerHTML = html;
         }
 
         lucide.createIcons();
@@ -2277,79 +2481,6 @@
         document.getElementById('habit-count-fields').classList.toggle('hidden', type !== 'count');
       }
 
-      // ---------- Live Timer Logic ----------
-      function updateTimerUI() {
-        const sec = ui.timer.elapsedSec;
-        const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-        const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-        const s = String(sec % 60).padStart(2, '0');
-        document.getElementById('timer-display').textContent = `${h}:${m}:${s}`;
-
-        const toggleBtn = document.getElementById('timer-toggle-btn');
-        const badge = document.getElementById('timer-status-badge');
-        const saveBtn = document.getElementById('timer-save-btn');
-
-        if (ui.timer.running) {
-          toggleBtn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>暂停计时</span>`;
-          badge.textContent = '计时中';
-          badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700';
-        } else {
-          toggleBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>${sec > 0 ? '继续计时' : '开始计时'}</span>`;
-          badge.textContent = sec > 0 ? '已暂停' : '待机';
-          badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-stone-100 text-stone-500';
-        }
-        saveBtn.disabled = sec < 1;
-        lucide.createIcons();
-      }
-
-      function toggleTimer() {
-        if (ui.timer.running) {
-          clearInterval(ui.timer.intervalId);
-          ui.timer.intervalId = null;
-          ui.timer.running = false;
-        } else {
-          if (ui.timer.intervalId) clearInterval(ui.timer.intervalId);
-          if (!ui.timer.startTime) ui.timer.startTime = getNowTimeHHMM();
-          ui.timer.running = true;
-          ui.timer.intervalId = setInterval(() => {
-            ui.timer.elapsedSec += 1;
-            updateTimerUI();
-          }, 1000);
-        }
-        updateTimerUI();
-      }
-
-      function resetTimer() {
-        if (ui.timer.intervalId) clearInterval(ui.timer.intervalId);
-        ui.timer.intervalId = null;
-        ui.timer.running = false;
-        ui.timer.elapsedSec = 0;
-        ui.timer.startTime = '';
-        updateTimerUI();
-      }
-
-      function saveTimerLog() {
-        const mins = Math.max(1, Math.round(ui.timer.elapsedSec / 60));
-        const taskName = document.getElementById('timer-task-name').value.trim() || '专注计时';
-        const categoryId = document.getElementById('timer-category-select').value || 'cat_study';
-        const endTime = getNowTimeHHMM();
-        const startTime = ui.timer.startTime || shiftHHMM(endTime, -mins);
-        state.timeLogs.push({
-          id: uid('tl'),
-          date: ui.selectedDate,
-          taskName,
-          categoryId,
-          minutes: mins,
-          startTime,
-          endTime,
-          note: `计时器记录 (${startTime}—${endTime})`
-        });
-        saveState();
-        resetTimer();
-        showToast(`已保存「${taskName}」${mins} 分钟`);
-        renderAll();
-      }
-
       // ---------- Event Listeners ----------
       document.querySelectorAll('.nav-tab').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -2359,11 +2490,13 @@
       document.getElementById('habit-prev-day').addEventListener('click', () => {
         ui.selectedDate = addDays(ui.selectedDate, -1);
         ui.timelogAnchorDate = ui.selectedDate;
+        ui.clockDate = ui.selectedDate;
         renderAll();
       });
       document.getElementById('habit-next-day').addEventListener('click', () => {
         ui.selectedDate = addDays(ui.selectedDate, 1);
         ui.timelogAnchorDate = ui.selectedDate;
+        ui.clockDate = ui.selectedDate;
         renderAll();
       });
       document.getElementById('habit-today-btn').addEventListener('click', () => {
@@ -2376,6 +2509,7 @@
         if (e.target.value) {
           ui.selectedDate = e.target.value;
           ui.timelogAnchorDate = e.target.value;
+          ui.clockDate = e.target.value;
           renderAll();
         }
       });
@@ -2386,6 +2520,14 @@
 
       // Add Habit Buttons
       document.getElementById('btn-add-tiered-habit').addEventListener('click', () => openHabitModal('tiered'));
+      document.getElementById('btn-toggle-all-collapse').addEventListener('click', () => {
+        const tieredHabits = state.habits.filter(h => h.type === 'tiered');
+        if (!state.collapsedHabits || typeof state.collapsedHabits !== 'object') state.collapsedHabits = {};
+        const allCollapsed = tieredHabits.length > 0 && tieredHabits.every(h => Boolean(state.collapsedHabits[h.id]));
+        tieredHabits.forEach(h => { state.collapsedHabits[h.id] = !allCollapsed; });
+        saveState();
+        renderHabitsView();
+      });
       document.getElementById('btn-add-nontimed-habit').addEventListener('click', () => openHabitModal('boolean'));
 
       // Habit Modal Type Radio Toggle
@@ -2475,6 +2617,11 @@
             showToast('已删除该任务');
             renderAll();
           });
+        } else if (action === 'toggle-collapse-habit') {
+          if (!state.collapsedHabits || typeof state.collapsedHabits !== 'object') state.collapsedHabits = {};
+          state.collapsedHabits[habitId] = !state.collapsedHabits[habitId];
+          saveState();
+          renderHabitsView();
         } else if (action === 'edit-stage-time') {
           openTimeRangeModal('stage', ui.selectedDate, habitId, btn.dataset.stage);
         } else if (action === 'toggle-todo') {
@@ -2540,10 +2687,7 @@
         renderAll();
       });
 
-      // Timer Events
-      document.getElementById('timer-toggle-btn').addEventListener('click', toggleTimer);
-      document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
-      document.getElementById('timer-save-btn').addEventListener('click', saveTimerLog);
+
 
       // Quick Manual Log Events
       document.querySelectorAll('.quick-min-btn').forEach(btn => {
@@ -2876,10 +3020,101 @@
         openModal('modal-time-range');
       }
 
-      document.getElementById('timelog-timeline-list').addEventListener('click', e => {
-        const btn = e.target.closest('button[data-action="edit-timeline-span"]');
+      function openClockAddModal(prefillStart) {
+        const start = prefillStart || getNowTimeHHMM();
+        const end = shiftHHMM(start, 30);
+        document.getElementById('clock-add-form').reset();
+        populateCategoryDropdowns();
+        document.getElementById('ca-start').value = start;
+        document.getElementById('ca-end').value = end;
+        openModal('modal-clock-add');
+      }
+
+      document.getElementById('clock-prev-day').addEventListener('click', () => {
+        ui.clockDate = addDays(ui.clockDate, -1);
+        ui.clockSelectedKey = '';
+        renderClockTimeline();
+      });
+
+      document.getElementById('clock-next-day').addEventListener('click', () => {
+        ui.clockDate = addDays(ui.clockDate, 1);
+        ui.clockSelectedKey = '';
+        renderClockTimeline();
+      });
+
+      document.getElementById('btn-clock-quick-add').addEventListener('click', () => openClockAddModal());
+
+      document.getElementById('clock-ring-svg').addEventListener('click', e => {
+        const seg = e.target.closest('[data-clock-item]');
+        if (seg) {
+          ui.clockSelectedKey = seg.dataset.clockItem;
+          renderClockTimeline();
+          return;
+        }
+        // Clicked blank area on 24h ring -> compute clicked hour & open quick-add modal!
+        const svg = document.getElementById('clock-ring-svg');
+        const rect = svg.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 300 - 150;
+        const y = ((e.clientY - rect.top) / rect.height) * 300 - 150;
+        const dist = Math.hypot(x, y);
+        if (dist >= 75 && dist <= 145) {
+          let angleDeg = Math.atan2(y, x) * 180 / Math.PI + 90;
+          if (angleDeg < 0) angleDeg += 360;
+          const totalMins = Math.round((angleDeg / 360) * 1440 / 15) * 15 % 1440;
+          const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
+          const mm = String(totalMins % 60).padStart(2, '0');
+          openClockAddModal(`${hh}:${mm}`);
+        }
+      });
+
+      document.getElementById('clock-slots-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-select-clock-item]');
         if (!btn) return;
-        openTimeRangeModal(btn.dataset.kind, btn.dataset.date, btn.dataset.refId, btn.dataset.stage);
+        ui.clockSelectedKey = btn.dataset.selectClockItem;
+        renderClockTimeline();
+      });
+
+      document.getElementById('clock-detail-panel').addEventListener('click', e => {
+        const editBtn = e.target.closest('button[data-action="edit-timeline-span"]');
+        if (editBtn) {
+          openTimeRangeModal(editBtn.dataset.kind, editBtn.dataset.date, editBtn.dataset.refId, editBtn.dataset.stage);
+          return;
+        }
+        const delBtn = e.target.closest('button[data-action="delete-timelog"]');
+        if (delBtn) {
+          state.timeLogs = state.timeLogs.filter(l => l.id !== delBtn.dataset.logId);
+          ui.clockSelectedKey = '';
+          saveState();
+          showToast('已删除该条时间记录');
+          renderAll();
+        }
+      });
+
+      document.getElementById('clock-add-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const taskName = document.getElementById('ca-task').value.trim();
+        const categoryId = document.getElementById('ca-category').value;
+        const startTime = document.getElementById('ca-start').value;
+        const endTime = document.getElementById('ca-end').value;
+        const note = document.getElementById('ca-note').value.trim();
+        if (!taskName || !startTime || !endTime) return;
+        const minutes = computeSpanDuration(startTime, endTime);
+        const newId = uid('tl');
+        state.timeLogs.push({
+          id: newId,
+          date: ui.clockDate || ui.selectedDate,
+          taskName,
+          categoryId,
+          minutes,
+          startTime,
+          endTime,
+          note
+        });
+        ui.clockSelectedKey = `manual_${newId}_`;
+        saveState();
+        closeModal('modal-clock-add');
+        showToast(`已添加到时钟：${startTime}—${endTime} ${taskName} (${minutes}分钟)`);
+        renderAll();
       });
 
       document.getElementById('time-range-form').addEventListener('submit', e => {
@@ -2932,7 +3167,7 @@
         renderAll();
       });
 
-      ['modal-habit', 'modal-categories', 'modal-backup', 'modal-confirm', 'modal-time-range'].forEach(id => {
+      ['modal-habit', 'modal-categories', 'modal-backup', 'modal-confirm', 'modal-time-range', 'modal-clock-add'].forEach(id => {
         document.getElementById(id).addEventListener('click', e => {
           if (e.target.id === id) closeModal(id);
         });
@@ -2958,7 +3193,6 @@
 
       // ---------- Init ----------
       renderAll();
-      updateTimerUI();
     })();
   </script>
 </body>

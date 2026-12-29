@@ -201,12 +201,22 @@
           <span id="daily-todos-count" class="text-xs font-medium text-stone-500"></span>
         </div>
         <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-3.5">
-          <form id="daily-todo-form" class="flex items-center gap-2">
-            <input id="daily-todo-input" type="text" placeholder="添加今日临时待办（如：取快递、回复邮件、交水电费）" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs sm:text-sm font-medium transition whitespace-nowrap flex items-center gap-1">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-              <span>添加</span>
-            </button>
+          <form id="daily-todo-form" class="space-y-2">
+            <div class="flex items-center gap-2">
+              <input id="daily-todo-input" type="text" placeholder="添加今日临时待办（如：取快递、回复邮件、整理资料）" class="flex-1 px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs sm:text-sm font-medium transition whitespace-nowrap flex items-center gap-1">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>添加</span>
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <div class="flex items-center border border-stone-200 rounded-xl overflow-hidden bg-white">
+                <input id="daily-todo-minutes" type="number" min="1" max="1440" placeholder="耗时(可选)" class="w-24 px-2.5 py-1.5 text-xs text-stone-800 focus:outline-none" />
+                <span class="px-2 py-1.5 text-[11px] text-stone-500 bg-stone-50 border-l border-stone-200">分钟</span>
+              </div>
+              <select id="daily-todo-category" class="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-white text-xs text-stone-700 focus:outline-none"></select>
+              <span class="text-[11px] text-stone-400">填写耗时后自动计入时间记录与分类统计，不填则仅作待办</span>
+            </div>
           </form>
           <div id="daily-todos-list" class="space-y-2">
             <!-- Daily temporary todos rendered here -->
@@ -1056,6 +1066,27 @@
             source: 'manual'
           });
         });
+        // 3. Daily temporary to-dos with optional minutes > 0
+        if (state.dailyTodos && typeof state.dailyTodos === 'object') {
+          Object.keys(state.dailyTodos).forEach(dateStr => {
+            const list = Array.isArray(state.dailyTodos[dateStr]) ? state.dailyTodos[dateStr] : [];
+            list.forEach(item => {
+              const mins = Number(item.minutes || 0);
+              if (mins > 0) {
+                entries.push({
+                  id: `todo_${dateStr}_${item.id}`,
+                  date: dateStr,
+                  taskName: item.text,
+                  categoryId: item.categoryId || 'cat_life',
+                  minutes: mins,
+                  note: item.done ? '临时事项（已完成）' : '临时事项',
+                  source: 'todo',
+                  todoId: item.id
+                });
+              }
+            });
+          });
+        }
         return entries.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
       }
 
@@ -1117,6 +1148,15 @@
         const prevHabitCat = habitFormCat.value;
         habitFormCat.innerHTML = optsPlain;
         if (prevHabitCat && state.categories.some(c => c.id === prevHabitCat)) habitFormCat.value = prevHabitCat;
+
+        const todoCat = document.getElementById('daily-todo-category');
+        const prevTodoCat = todoCat.value;
+        todoCat.innerHTML = optsPlain;
+        if (prevTodoCat && state.categories.some(c => c.id === prevTodoCat)) {
+          todoCat.value = prevTodoCat;
+        } else if (state.categories.some(c => c.id === 'cat_life')) {
+          todoCat.value = 'cat_life';
+        }
 
         // Task name autocomplete suggestions
         const names = new Set(state.habits.map(h => h.name));
@@ -1379,11 +1419,15 @@
         if (todos.length === 0) {
           todosListEl.innerHTML = `<div class="py-5 text-center text-stone-400 text-xs bg-[#F8F7F4] rounded-xl">在上方输入框添加今天的临时待办，不会重复出现在其他日期</div>`;
         } else {
-          todosListEl.innerHTML = todos.map(item => `
+          todosListEl.innerHTML = todos.map(item => {
+            const mins = Number(item.minutes || 0);
+            const cat = mins > 0 ? getCategory(item.categoryId || 'cat_life') : null;
+            return `
             <div class="flex items-center justify-between gap-2.5 p-3 rounded-xl border ${item.done ? 'border-emerald-200/80 bg-emerald-50/40' : 'border-stone-200/80 bg-[#F8F7F4]'} transition">
-              <button type="button" data-action="toggle-todo" data-todo-id="${item.id}" class="flex items-center gap-2.5 flex-1 text-left min-w-0">
+              <button type="button" data-action="toggle-todo" data-todo-id="${item.id}" class="flex items-center gap-2.5 flex-1 text-left min-w-0 flex-wrap">
                 <i data-lucide="${item.done ? 'check-circle-2' : 'circle'}" class="w-4 h-4 shrink-0 ${item.done ? 'text-emerald-600' : 'text-stone-400'}"></i>
                 <span class="text-sm break-all ${item.done ? 'line-through text-stone-400' : 'text-stone-800 font-medium'}">${escapeHtml(item.text)}</span>
+                ${mins > 0 ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0" style="background:${cat.color}18; color:${cat.color}">${mins}m · ${escapeHtml(cat.name)}</span>` : ''}
               </button>
               <div class="flex items-center gap-1 shrink-0">
                 ${!item.done ? `
@@ -1396,7 +1440,8 @@
                 </button>
               </div>
             </div>
-          `).join('');
+          `;
+          }).join('');
         }
 
         lucide.createIcons();
@@ -1528,7 +1573,9 @@
                     <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md" style="background:${cat.color}18; color:${cat.color}">${escapeHtml(cat.name)}</span>
                     ${e.source === 'habit'
                       ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-500">习惯同步</span>'
-                      : '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700">手动记录</span>'}
+                      : (e.source === 'todo'
+                        ? '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-violet-50 text-violet-700">临时事项</span>'
+                        : '<span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700">手动记录</span>')}
                   </div>
                   ${e.note ? `<p class="text-xs text-stone-500 mt-1 truncate">${escapeHtml(e.note)}</p>` : ''}
                 </div>
@@ -2226,15 +2273,27 @@
       document.getElementById('daily-todo-form').addEventListener('submit', e => {
         e.preventDefault();
         const input = document.getElementById('daily-todo-input');
+        const minInput = document.getElementById('daily-todo-minutes');
+        const catSelect = document.getElementById('daily-todo-category');
         const text = input.value.trim();
         if (!text) return;
+        const parsedMin = parseInt(minInput.value, 10);
+        const minutes = (!isNaN(parsedMin) && parsedMin > 0) ? parsedMin : 0;
+        const categoryId = catSelect.value || 'cat_life';
+
         if (!state.dailyTodos || typeof state.dailyTodos !== 'object') state.dailyTodos = {};
         if (!Array.isArray(state.dailyTodos[ui.selectedDate])) state.dailyTodos[ui.selectedDate] = [];
-        state.dailyTodos[ui.selectedDate].push({ id: uid('todo'), text, done: false });
+        const item = { id: uid('todo'), text, done: false };
+        if (minutes > 0) {
+          item.minutes = minutes;
+          item.categoryId = categoryId;
+        }
+        state.dailyTodos[ui.selectedDate].push(item);
         saveState();
         input.value = '';
-        showToast(`已添加临时事项「${text}」`);
-        renderHabitsView();
+        minInput.value = '';
+        showToast(minutes > 0 ? `已添加临时事项「${text}」(${minutes}分钟，已计入统计)` : `已添加临时事项「${text}」`);
+        renderAll();
       });
 
       // Timer Events
@@ -2359,6 +2418,9 @@
         // Reassign any orphaned habits/logs to cat_study
         state.habits.forEach(h => { if (h.categoryId === catId) h.categoryId = 'cat_study'; });
         state.timeLogs.forEach(t => { if (t.categoryId === catId) t.categoryId = 'cat_study'; });
+        Object.values(state.dailyTodos || {}).forEach(list => {
+          (list || []).forEach(item => { if (item.categoryId === catId) item.categoryId = 'cat_study'; });
+        });
         saveState();
         renderCategoriesModal();
         renderAll();

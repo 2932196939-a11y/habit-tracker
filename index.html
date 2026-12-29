@@ -474,13 +474,14 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm sm:text-base font-bold text-stone-900">近30天打卡日历</h3>
-            <p class="text-xs text-stone-500">颜色越深代表当天完成的阶梯越多或习惯完成度越高</p>
+            <p class="text-xs text-stone-500">颜色越深代表完成度越高 · 点击任意日期查看当天已完成和未完成项</p>
           </div>
           <select id="heatmap-habit-select" class="text-xs px-3 py-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 focus:outline-none">
             <option value="all">全部习惯汇总</option>
           </select>
         </div>
         <div id="stats-heatmap-grid" class="grid grid-cols-6 sm:grid-cols-10 gap-2"></div>
+        <div id="stats-heatmap-detail" class="hidden"></div>
       </div>
     </section>
 
@@ -983,6 +984,7 @@
         clockSelectedKey: '',
         statsRange: '7', // '7' | '30' | 'month' | 'all'
         heatmapHabitId: 'all',
+        heatmapSelectedDate: '',
         confirmCallback: null
       };
 
@@ -2443,13 +2445,113 @@
           else if (score >= 0.35 && score < 0.7) bg = 'bg-emerald-300 text-emerald-950 border-emerald-400';
           else if (score >= 0.7) bg = 'bg-emerald-600 text-white border-emerald-700';
 
+          const isSel = ui.heatmapSelectedDate === d;
           return `
-            <div class="p-2 rounded-xl border text-center ${bg} transition" title="${d} · ${detail}">
+            <button type="button" data-heatmap-date="${d}"
+              class="p-2 rounded-xl border text-center ${bg} transition cursor-pointer hover:opacity-90 ${isSel ? 'ring-2 ring-stone-900 ring-offset-1 scale-[1.02]' : ''}"
+              title="${d} · ${detail}">
               <div class="text-[11px] font-semibold">${d.slice(5)}</div>
               <div class="text-[10px] opacity-80 mt-0.5 truncate">${score > 0 ? '✓' : '·'}</div>
-            </div>
+            </button>
           `;
         }).join('');
+
+        renderHeatmapDetail();
+      }
+
+      function renderHeatmapDetail() {
+        const box = document.getElementById('stats-heatmap-detail');
+        const d = ui.heatmapSelectedDate;
+        if (!d) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        box.classList.remove('hidden');
+
+        const selectedHabit = ui.heatmapHabitId === 'all' ? null : state.habits.find(h => h.id === ui.heatmapHabitId);
+        const habitsToCheck = selectedHabit ? [selectedHabit] : state.habits;
+        const doneList = [];
+        const undoneList = [];
+
+        habitsToCheck.forEach(h => {
+          const cat = getCategory(h.categoryId);
+          const entry = state.habitLogs[d]?.[h.id];
+          const isDone = isHabitCompletedOnDate(h, d);
+          let meta = '';
+          if (h.type === 'tiered') {
+            const unit = getHabitUnit(h);
+            const completed = Array.isArray(entry?.completedStages) ? entry.completedStages.slice().sort((a, b) => a - b) : [];
+            meta = completed.length ? completed.map(s => `${s}${unit}`).join(' → ') : '未打卡';
+          } else if (h.type === 'count') {
+            const cnt = Number(entry?.count || 0);
+            meta = `${cnt} / ${h.target || 1}${h.unit || '次'}`;
+          } else {
+            meta = isDone ? '已打卡' : '未打卡';
+          }
+          const item = { name: h.name, cat, meta };
+          if (isDone) doneList.push(item);
+          else undoneList.push(item);
+        });
+
+        box.innerHTML = `
+          <div class="p-4 rounded-2xl bg-[#F8F7F4] border border-stone-200/90 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-200/70">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-bold text-stone-900 font-mono">${d}</span>
+                <span class="text-xs font-medium text-stone-500">${getWeekdayLabel(d)}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">已完成 ${doneList.length} / ${habitsToCheck.length}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-heatmap-goto-date="${d}" class="px-2.5 py-1 rounded-lg bg-white border border-stone-200 hover:border-stone-400 text-xs font-medium text-stone-700 transition">
+                  去当天查看 →
+                </button>
+                <button type="button" data-heatmap-close="1" class="p-1 rounded-lg text-stone-400 hover:bg-stone-200/70 hover:text-stone-700" title="关闭">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <!-- Completed -->
+              <div class="space-y-1.5">
+                <div class="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                  <span>✓ 已完成（${doneList.length}）</span>
+                </div>
+                ${doneList.length === 0
+                  ? '<div class="text-xs text-stone-400 py-2 px-3 rounded-xl bg-white border border-stone-200/60">当天暂无已完成项</div>'
+                  : `<div class="space-y-1.5">${doneList.map(it => `
+                    <div class="px-3 py-2 rounded-xl bg-white border border-emerald-200/70 flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background:${it.cat.color}"></span>
+                        <span class="text-xs font-semibold text-stone-900 truncate">${escapeHtml(it.name)}</span>
+                      </div>
+                      <span class="text-[11px] font-medium text-emerald-700 shrink-0">${escapeHtml(it.meta)}</span>
+                    </div>
+                  `).join('')}</div>`}
+              </div>
+
+              <!-- Not Completed -->
+              <div class="space-y-1.5">
+                <div class="text-xs font-bold text-stone-500 flex items-center gap-1">
+                  <span>○ 未完成（${undoneList.length}）</span>
+                </div>
+                ${undoneList.length === 0
+                  ? '<div class="text-xs text-emerald-600 py-2 px-3 rounded-xl bg-emerald-50/70 border border-emerald-200/60">当天全部习惯都完成啦！</div>'
+                  : `<div class="space-y-1.5">${undoneList.map(it => `
+                    <div class="px-3 py-2 rounded-xl bg-white/70 border border-stone-200/70 flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="w-2 h-2 rounded-full shrink-0 opacity-60" style="background:${it.cat.color}"></span>
+                        <span class="text-xs font-medium text-stone-500 truncate">${escapeHtml(it.name)}</span>
+                      </div>
+                      <span class="text-[11px] text-stone-400 shrink-0">${escapeHtml(it.meta)}</span>
+                    </div>
+                  `).join('')}</div>`}
+              </div>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
       }
 
       // ---------- Categories Modal Renderer ----------
@@ -2950,6 +3052,30 @@
       document.getElementById('heatmap-habit-select').addEventListener('change', e => {
         ui.heatmapHabitId = e.target.value;
         renderHeatmap();
+      });
+
+      document.getElementById('stats-heatmap-grid').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-heatmap-date]');
+        if (!btn) return;
+        const d = btn.dataset.heatmapDate;
+        ui.heatmapSelectedDate = ui.heatmapSelectedDate === d ? '' : d;
+        renderHeatmap();
+      });
+
+      document.getElementById('stats-heatmap-detail').addEventListener('click', e => {
+        if (e.target.closest('button[data-heatmap-close]')) {
+          ui.heatmapSelectedDate = '';
+          renderHeatmap();
+          return;
+        }
+        const gotoBtn = e.target.closest('button[data-heatmap-goto-date]');
+        if (gotoBtn) {
+          const d = gotoBtn.dataset.heatmapGotoDate;
+          ui.selectedDate = d;
+          ui.timelogAnchorDate = d;
+          ui.clockDate = d;
+          switchTab('habits');
+        }
       });
 
       // Category Modal

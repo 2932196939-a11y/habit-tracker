@@ -545,6 +545,23 @@
             <p class="text-[11px] text-stone-400 mt-1">非分钟单位（如「挥臂 5下、10下、15下」）不会混入时间统计</p>
           </div>
           <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-medium text-stone-700">阶梯间隔（可自由切换 5 / 10 / 15 / 自定义）</label>
+              <button id="btn-gen-stages-by-step" type="button" class="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 transition">按间隔生成3档</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <input id="habit-form-step" type="number" min="1" max="999" value="10" class="w-20 px-3 py-1.5 rounded-xl border border-stone-200 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-stone-800" />
+              <div class="flex flex-wrap gap-1">
+                <button type="button" data-step-preset="5" class="step-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">5</button>
+                <button type="button" data-step-preset="10" class="step-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">10</button>
+                <button type="button" data-step-preset="15" class="step-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">15</button>
+                <button type="button" data-step-preset="20" class="step-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">20</button>
+                <button type="button" data-step-preset="30" class="step-preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 transition">30</button>
+              </div>
+            </div>
+            <p class="text-[11px] text-stone-400 mt-1">决定每次点击「继续下一档」时递增多少，卡片上也能随时一键切换</p>
+          </div>
+          <div>
             <label class="block text-xs font-medium text-stone-700 mb-1">阶梯数值（用逗号隔开，从小到大）</label>
             <input id="habit-form-stages" type="text" placeholder="10, 20, 30 或 5, 10, 15" value="10, 20, 30" class="w-full px-3 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
             <p class="text-[11px] text-stone-400 mt-1">例如填入 5, 10, 15：完成 5 后自动解锁 10，再解锁 15</p>
@@ -1367,7 +1384,8 @@
             const nextStage = stages.find(s => !completed.includes(s));
             const lastStage = stages[stages.length - 1] || (isTimed ? 10 : 5);
             const prevStage = stages.length >= 2 ? stages[stages.length - 2] : 0;
-            const stepDelta = Math.max(1, (lastStage - prevStage) || (isTimed ? 10 : 5));
+            const fallbackStep = Math.max(1, (lastStage - prevStage) || (isTimed ? 10 : 5));
+            const stepDelta = (Number(habit.step) > 0) ? Math.round(Number(habit.step)) : fallbackStep;
             const extendStage = lastStage + stepDelta;
             const todayVal = getHabitValueForDate(habit, dateStr);
             const stats = computeHabitStats(habit);
@@ -1494,6 +1512,26 @@
                       }).join('')}
                     </div>
                   ` : ''}
+                </div>
+
+                <!-- Inline Step Interval Selector (可随时自由调整阶梯间隔 5/10/15/自定义) -->
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F8F7F4] border border-stone-200/70">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] font-medium text-stone-500">递增间隔</span>
+                    ${[5, 10, 15].map(val => {
+                      const active = stepDelta === val;
+                      return `<button type="button" data-action="set-habit-step" data-habit-id="${habit.id}" data-step="${val}"
+                        class="px-2 py-0.5 rounded-md text-[11px] font-semibold transition ${active ? 'bg-stone-900 text-white shadow-xs' : 'bg-white border border-stone-200 text-stone-600 hover:bg-stone-100'}">+${val}${unitHtml}</button>`;
+                    }).join('')}
+                    <label class="inline-flex items-center gap-1 text-[11px] text-stone-500">
+                      <input type="number" min="1" max="999" data-custom-step-habit="${habit.id}" value="${stepDelta}"
+                        class="w-12 px-1.5 py-0.5 rounded-md border border-stone-200 bg-white text-[11px] font-semibold text-stone-800 text-center focus:outline-none focus:ring-1 focus:ring-stone-800" title="自定义递增间隔" />
+                    </label>
+                  </div>
+                  <button type="button" data-action="extend-next-stage" data-habit-id="${habit.id}" data-stage="${extendStage}"
+                    class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 hover:underline whitespace-nowrap shrink-0">
+                    + 追加 ${extendStage}${unitHtml}
+                  </button>
                 </div>
 
                 <!-- Footer Stats -->
@@ -2523,8 +2561,11 @@
           document.getElementById('habit-form-name').value = habit.name;
           document.getElementById('habit-form-category').value = habit.categoryId;
           if (habit.type === 'tiered') {
+            const st = (habit.stages || [10, 20, 30]).slice().sort((a, b) => a - b);
+            const fallbackStep = st.length >= 2 ? Math.max(1, st[st.length - 1] - st[st.length - 2]) : 10;
             document.getElementById('habit-form-tiered-unit').value = getHabitUnit(habit);
-            document.getElementById('habit-form-stages').value = (habit.stages || [10, 20, 30]).join(', ');
+            document.getElementById('habit-form-step').value = (Number(habit.step) > 0) ? Number(habit.step) : fallbackStep;
+            document.getElementById('habit-form-stages').value = st.join(', ');
             document.getElementById('habit-form-timemode').value = habit.timeMode || 'cumulative';
           } else if (habit.type === 'count') {
             document.getElementById('habit-form-target').value = habit.target || 8;
@@ -2532,6 +2573,7 @@
           }
         } else {
           document.getElementById('habit-form-tiered-unit').value = 'min';
+          document.getElementById('habit-form-step').value = 10;
           document.getElementById('habit-form-stages').value = '10, 20, 30';
           document.getElementById('habit-form-category').value = type === 'tiered' ? 'cat_ent' : 'cat_life';
         }
@@ -2614,7 +2656,9 @@
             .filter(n => !isNaN(n) && n > 0);
           const uniqueStages = Array.from(new Set(rawStages)).sort((a, b) => a - b);
           payload.unit = document.getElementById('habit-form-tiered-unit').value.trim() || 'min';
-          payload.stages = uniqueStages.length ? uniqueStages : [10, 20, 30];
+          const parsedStep = parseInt(document.getElementById('habit-form-step').value, 10);
+          payload.step = (!isNaN(parsedStep) && parsedStep > 0) ? parsedStep : 10;
+          payload.stages = uniqueStages.length ? uniqueStages : [payload.step, payload.step * 2, payload.step * 3];
           payload.timeMode = document.getElementById('habit-form-timemode').value;
         } else if (type === 'count') {
           payload.target = Math.max(1, parseInt(document.getElementById('habit-form-target').value, 10) || 1);
@@ -2643,6 +2687,15 @@
 
         if (action === 'toggle-stage' || action === 'complete-next-stage') {
           toggleHabitStage(habitId, Number(btn.dataset.stage));
+        } else if (action === 'set-habit-step') {
+          const habit = state.habits.find(h => h.id === habitId);
+          const newStep = Math.max(1, parseInt(btn.dataset.step, 10) || 10);
+          if (habit) {
+            habit.step = newStep;
+            saveState();
+            renderHabitsView();
+            showToast(`「${habit.name}」递增间隔已设为 ${newStep}${getHabitUnit(habit)}`);
+          }
         } else if (action === 'extend-next-stage') {
           const habit = state.habits.find(h => h.id === habitId);
           const nextStageNum = Number(btn.dataset.stage);
@@ -2943,6 +2996,18 @@
         });
       });
 
+      // Step interval preset buttons & regenerate button inside habit modal
+      document.querySelectorAll('.step-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('habit-form-step').value = btn.dataset.stepPreset;
+        });
+      });
+
+      document.getElementById('btn-gen-stages-by-step').addEventListener('click', () => {
+        const s = Math.max(1, parseInt(document.getElementById('habit-form-step').value, 10) || 10);
+        document.getElementById('habit-form-stages').value = `${s}, ${s * 2}, ${s * 3}`;
+      });
+
       // Sleep / Wake Check-in Events
       document.getElementById('sleep-checkin-grid').addEventListener('click', e => {
         const btn = e.target.closest('button[data-action]');
@@ -2961,6 +3026,19 @@
           delete state.sleepLogs[ui.selectedDate][key];
           saveState();
           renderHabitsView();
+        }
+      });
+
+      document.getElementById('view-habits').addEventListener('change', e => {
+        const stepInput = e.target.closest('input[data-custom-step-habit]');
+        if (!stepInput) return;
+        const habit = state.habits.find(h => h.id === stepInput.dataset.customStepHabit);
+        const val = Math.max(1, parseInt(stepInput.value, 10) || 10);
+        if (habit) {
+          habit.step = val;
+          saveState();
+          renderHabitsView();
+          showToast(`「${habit.name}」递增间隔已设为 ${val}${getHabitUnit(habit)}`);
         }
       });
 

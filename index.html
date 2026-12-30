@@ -148,6 +148,33 @@
         </div>
       </div>
 
+      <!-- Rough Short-Term Plan Card (初步规划 · 不计入统计) -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-stone-900 flex items-center gap-2">
+            <i data-lucide="list-todo" class="w-4 h-4 text-amber-600"></i>
+            <span>初步规划</span>
+            <span class="text-xs font-normal text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">临时计划本 · 不计入统计</span>
+          </h2>
+          <div class="flex items-center gap-2">
+            <span id="rough-plan-count" class="text-xs font-medium text-stone-400"></span>
+            <button id="btn-clear-done-rough-plans" type="button" class="hidden text-xs px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600 font-medium transition whitespace-nowrap">
+              清空已完成
+            </button>
+          </div>
+        </div>
+        <form id="rough-plan-form" class="flex items-center gap-2">
+          <input id="rough-plan-input" type="text" placeholder="安排接下来几小时要做的事（直接输入，如：抖音60min、看文献）" class="flex-1 min-w-0 px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-800" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1C1917] hover:bg-stone-800 text-white text-xs sm:text-sm font-medium transition whitespace-nowrap shrink-0 flex items-center gap-1">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>添加</span>
+          </button>
+        </form>
+        <div id="rough-plan-list" class="space-y-1.5">
+          <!-- Rough plan items rendered here -->
+        </div>
+      </div>
+
       <!-- Section 1A: 阶梯进阶任务 -->
       <div>
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
@@ -925,7 +952,9 @@
           // Daily sleep/wake check-in times keyed by YYYY-MM-DD: { wake, napStart, napWake, sleep }
           sleepLogs: createSampleSleepLogs(),
           // Collapsed tiered habit IDs map: { [habitId]: true }
-          collapsedHabits: {}
+          collapsedHabits: {},
+          // Rough short-term scratchpad plans (never counted in stats): [{ id, text, done }]
+          roughPlans: []
         };
       }
 
@@ -1039,8 +1068,10 @@
             if (parsed && Array.isArray(parsed.habits) && Array.isArray(parsed.categories)) {
               if (!parsed.dailyTodos || typeof parsed.dailyTodos !== 'object') parsed.dailyTodos = {};
             if (!parsed.sleepLogs || typeof parsed.sleepLogs !== 'object') parsed.sleepLogs = {};
+          if (!Array.isArray(parsed.roughPlans)) parsed.roughPlans = [];
               if (!parsed.sleepLogs || typeof parsed.sleepLogs !== 'object') parsed.sleepLogs = {};
               if (!parsed.collapsedHabits || typeof parsed.collapsedHabits !== 'object') parsed.collapsedHabits = {};
+              if (!Array.isArray(parsed.roughPlans)) parsed.roughPlans = [];
               return parsed;
             }
           }
@@ -1348,8 +1379,46 @@
         // Autocomplete suggestions are filtered on-demand when user types >= 1 character
       }
 
+      function renderRoughPlans() {
+        if (!Array.isArray(state.roughPlans)) state.roughPlans = [];
+        const listEl = document.getElementById('rough-plan-list');
+        const countEl = document.getElementById('rough-plan-count');
+        const clearDoneBtn = document.getElementById('btn-clear-done-rough-plans');
+        if (!listEl) return;
+
+        const items = state.roughPlans;
+        const doneCount = items.filter(i => i.done).length;
+        if (countEl) {
+          countEl.textContent = items.length ? `已完成 ${doneCount} / ${items.length}` : '';
+        }
+        if (clearDoneBtn) {
+          clearDoneBtn.classList.toggle('hidden', doneCount === 0);
+        }
+
+        if (items.length === 0) {
+          listEl.innerHTML = '<div class="py-4 text-center text-stone-400 text-xs bg-[#F8F7F4] rounded-xl">暂无规划，直接输入接下来几小时要做的事即可（划掉不会计入任何统计）</div>';
+        } else {
+          listEl.innerHTML = items.map((item, idx) => `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition ${item.done ? 'bg-stone-50/80 border-stone-200/60' : 'bg-[#F8F7F4] border-stone-200/80 hover:border-stone-300'}">
+              <button type="button" data-action="toggle-rough-plan" data-plan-id="${item.id}" class="flex items-center gap-2.5 flex-1 min-w-0 text-left">
+                <span class="w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition ${item.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-stone-300 bg-white text-transparent'}">
+                  <i data-lucide="check" class="w-3 h-3"></i>
+                </span>
+                <span class="text-xs font-mono font-bold shrink-0 ${item.done ? 'text-stone-400' : 'text-amber-600'}">${idx + 1}.</span>
+                <span class="text-sm break-all ${item.done ? 'line-through text-stone-400' : 'text-stone-800 font-medium'}">${escapeHtml(item.text)}</span>
+              </button>
+              <button type="button" data-action="delete-rough-plan" data-plan-id="${item.id}" class="p-1.5 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600 shrink-0 transition" title="删除">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `).join('');
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
       // ---------- Rendering: TAB 1 (养成习惯) ----------
       function renderHabitsView() {
+        renderRoughPlans();
         const dateStr = ui.selectedDate;
         document.getElementById('habit-date-input').value = dateStr;
         const isToday = dateStr === getTodayStr();
@@ -3437,6 +3506,47 @@
       document.getElementById('btn-gen-stages-by-step').addEventListener('click', () => {
         const s = Math.max(1, parseInt(document.getElementById('habit-form-step').value, 10) || 10);
         document.getElementById('habit-form-stages').value = `${s}, ${s * 2}, ${s * 3}`;
+      });
+
+      // Rough short-term plan handlers (completely isolated from time/habit stats)
+      document.getElementById('rough-plan-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('rough-plan-input');
+        const text = input.value.trim();
+        if (!text) return;
+        if (!Array.isArray(state.roughPlans)) state.roughPlans = [];
+        state.roughPlans.push({ id: uid('rp'), text, done: false });
+        input.value = '';
+        saveState();
+        renderRoughPlans();
+      });
+
+      document.getElementById('rough-plan-list').addEventListener('click', e => {
+        const toggleBtn = e.target.closest('button[data-action="toggle-rough-plan"]');
+        if (toggleBtn) {
+          const id = toggleBtn.dataset.planId;
+          const item = (state.roughPlans || []).find(p => p.id === id);
+          if (item) {
+            item.done = !item.done;
+            saveState();
+            renderRoughPlans();
+          }
+          return;
+        }
+        const delBtn = e.target.closest('button[data-action="delete-rough-plan"]');
+        if (delBtn) {
+          const id = delBtn.dataset.planId;
+          state.roughPlans = (state.roughPlans || []).filter(p => p.id !== id);
+          saveState();
+          renderRoughPlans();
+        }
+      });
+
+      document.getElementById('btn-clear-done-rough-plans').addEventListener('click', () => {
+        state.roughPlans = (state.roughPlans || []).filter(p => !p.done);
+        saveState();
+        renderRoughPlans();
+        showToast('已清空已完成的初步规划');
       });
 
       // Sleep / Wake Check-in Events

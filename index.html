@@ -1455,7 +1455,7 @@
             const isCollapsed = Boolean(state.collapsedHabits?.[habit.id]);
             const hasDoneToday = completed.length > 0;
             const doneBadgeHtml = hasDoneToday
-              ? '<span class="text-xs font-semibold text-emerald-600 whitespace-nowrap shrink-0">（今日已做）</span>'
+              ? `<span class="text-xs font-semibold text-emerald-600 whitespace-nowrap shrink-0">（今日已做 ${todayVal}${unitHtml}）</span>`
               : '';
             if (isCollapsed) {
               return `

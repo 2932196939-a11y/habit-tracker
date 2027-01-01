@@ -923,13 +923,13 @@
             { id: 'cat_life', name: '日常习惯', color: '#D97706', locked: false }
           ],
           habits: [
-            { id: 'h_douyin', name: '看抖音视频', type: 'tiered', categoryId: 'cat_ent', stages: [10, 20, 30], timeMode: 'cumulative' },
-            { id: 'h_bilibili', name: '看B站视频', type: 'tiered', categoryId: 'cat_ent', stages: [10, 20, 30], timeMode: 'cumulative' },
-            { id: 'h_ebook', name: '读电子书', type: 'tiered', categoryId: 'cat_study', stages: [10, 20, 30, 60], timeMode: 'cumulative' },
-            { id: 'h_shousha', name: '手杀', type: 'tiered', categoryId: 'cat_ent', stages: [10, 20, 30], timeMode: 'cumulative' },
-            { id: 'h_oumei', name: '欧美剧/视频', type: 'tiered', categoryId: 'cat_ent', stages: [10, 20, 30], timeMode: 'cumulative' },
-            { id: 'h_movie', name: '看电影', type: 'tiered', categoryId: 'cat_ent', stages: [10, 20, 30, 60], timeMode: 'cumulative' },
-            { id: 'h_study_deep', name: '深度学习 / 阅读文献', type: 'tiered', categoryId: 'cat_study', stages: [15, 30, 60, 90], timeMode: 'cumulative' },
+            { id: 'h_douyin', name: '看抖音视频', type: 'tiered', categoryId: 'cat_ent', stages: [10], step: 10, timeMode: 'cumulative' },
+            { id: 'h_bilibili', name: '看B站视频', type: 'tiered', categoryId: 'cat_ent', stages: [10], step: 10, timeMode: 'cumulative' },
+            { id: 'h_ebook', name: '读电子书', type: 'tiered', categoryId: 'cat_study', stages: [10], step: 10, timeMode: 'cumulative' },
+            { id: 'h_shousha', name: '手杀', type: 'tiered', categoryId: 'cat_ent', stages: [10], step: 10, timeMode: 'cumulative' },
+            { id: 'h_oumei', name: '欧美剧/视频', type: 'tiered', categoryId: 'cat_ent', stages: [10], step: 10, timeMode: 'cumulative' },
+            { id: 'h_movie', name: '看电影', type: 'tiered', categoryId: 'cat_ent', stages: [10], step: 10, timeMode: 'cumulative' },
+            { id: 'h_study_deep', name: '深度学习 / 阅读文献', type: 'tiered', categoryId: 'cat_study', stages: [15], step: 15, timeMode: 'cumulative' },
             { id: 'h_sleep', name: '23:30前上床睡觉', type: 'boolean', categoryId: 'cat_life' },
             { id: 'h_water', name: '每日喝水', type: 'count', categoryId: 'cat_health', target: 8, unit: '杯' },
             { id: 'h_review', name: '睡前简要复盘', type: 'boolean', categoryId: 'cat_study' }
@@ -1489,9 +1489,11 @@
             const isTimed = isTimeUnit(unit);
             const entry = state.habitLogs[dateStr]?.[habit.id];
             const completed = Array.isArray(entry?.completedStages) ? entry.completedStages : [];
-            const stages = (habit.stages || [10, 20, 30]).slice().sort((a, b) => a - b);
+            const configuredStages = (habit.stages || [10]).slice().sort((a, b) => a - b);
+            const baseStage = configuredStages[0] || (isTimed ? 10 : 5);
+            const stages = Array.from(new Set([baseStage, ...completed])).sort((a, b) => a - b);
             const nextStage = stages.find(s => !completed.includes(s));
-            const lastStage = stages[stages.length - 1] || (isTimed ? 10 : 5);
+            const lastStage = stages[stages.length - 1] || baseStage;
             const prevStage = stages.length >= 2 ? stages[stages.length - 2] : 0;
             const fallbackStep = Math.max(1, (lastStage - prevStage) || (isTimed ? 10 : 5));
             const stepDelta = (Number(habit.step) > 0) ? Math.round(Number(habit.step)) : fallbackStep;
@@ -2889,7 +2891,9 @@
         const prevEntry = dayLog[habitId] || {};
         const current = Array.isArray(prevEntry.completedStages) ? [...prevEntry.completedStages] : [];
         const stageTimes = (prevEntry.stageTimes && typeof prevEntry.stageTimes === 'object') ? { ...prevEntry.stageTimes } : {};
-        const stages = (habit.stages || []).slice().sort((a, b) => a - b);
+        const configured = (habit.stages || [10]).slice().sort((a, b) => a - b);
+        const baseStage = configured[0] || 10;
+        const dayStages = Array.from(new Set([baseStage, ...current, stageNum])).sort((a, b) => a - b);
         const u = getHabitUnit(habit);
         const isTimed = isTimeUnit(u);
 
@@ -2902,7 +2906,7 @@
           else dayLog[habitId] = { completedStages: remaining, stageTimes };
           showToast(`已取消「${habit.name} ${stageNum}${u}」`);
         } else {
-          const nextCompleted = stages.filter(s => s <= stageNum);
+          const nextCompleted = dayStages.filter(s => s <= stageNum);
           // Auto-record default HH:MM—HH:MM span for newly completed stages
           const newlyAdded = nextCompleted.filter(s => !current.includes(s));
           newlyAdded.forEach(s => {
@@ -2912,8 +2916,8 @@
                 if (habit.timeMode === 'additive') {
                   dur = Number(s);
                 } else {
-                  const idx = stages.indexOf(s);
-                  const prevVal = idx > 0 ? stages[idx - 1] : 0;
+                  const idx = dayStages.indexOf(s);
+                  const prevVal = idx > 0 ? dayStages[idx - 1] : 0;
                   dur = Math.max(1, Number(s) - Number(prevVal));
                 }
               }
@@ -2921,7 +2925,7 @@
             }
           });
           dayLog[habitId] = { completedStages: nextCompleted, stageTimes };
-          const nextStage = stages.find(s => !nextCompleted.includes(s));
+          const nextStage = dayStages.find(s => !nextCompleted.includes(s));
           const spanTxt = formatSpanLabel(stageTimes[String(stageNum)]);
           showToast(nextStage
             ? `已完成「${habit.name} ${stageNum}${u}」(${spanTxt})，下一目标 ${nextStage}${u}`
@@ -2962,7 +2966,7 @@
         } else {
           document.getElementById('habit-form-tiered-unit').value = 'min';
           document.getElementById('habit-form-step').value = 10;
-          document.getElementById('habit-form-stages').value = '10, 20, 30';
+          document.getElementById('habit-form-stages').value = '10';
           document.getElementById('habit-form-category').value = type === 'tiered' ? 'cat_ent' : 'cat_life';
         }
         openModal('modal-habit');
@@ -3046,7 +3050,7 @@
           payload.unit = document.getElementById('habit-form-tiered-unit').value.trim() || 'min';
           const parsedStep = parseInt(document.getElementById('habit-form-step').value, 10);
           payload.step = (!isNaN(parsedStep) && parsedStep > 0) ? parsedStep : 10;
-          payload.stages = uniqueStages.length ? uniqueStages : [payload.step, payload.step * 2, payload.step * 3];
+          payload.stages = uniqueStages.length ? uniqueStages : [payload.step];
           payload.timeMode = document.getElementById('habit-form-timemode').value;
         } else if (type === 'count') {
           payload.target = Math.max(1, parseInt(document.getElementById('habit-form-target').value, 10) || 1);
@@ -3088,11 +3092,6 @@
           const habit = state.habits.find(h => h.id === habitId);
           const nextStageNum = Number(btn.dataset.stage);
           if (habit && nextStageNum > 0) {
-            if (!Array.isArray(habit.stages)) habit.stages = [10, 20, 30];
-            if (!habit.stages.includes(nextStageNum)) {
-              habit.stages.push(nextStageNum);
-              habit.stages.sort((a, b) => a - b);
-            }
             toggleHabitStage(habitId, nextStageNum);
           }
         } else if (action === 'toggle-boolean') {

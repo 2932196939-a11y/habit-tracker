@@ -1607,7 +1607,7 @@
                     ${stagePillsHtml}
                     ${todayVal > 0 ? `<span class="ml-auto text-[11px] font-medium text-stone-500">今日已计 ${todayVal}${unitHtml}</span>` : ''}
                   </div>
-                  ${completed.length > 0 ? `
+                  ${isTimed && completed.length > 0 ? `
                     <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                       ${completed.slice().sort((a, b) => a - b).map(s => {
                         const span = entry?.stageTimes?.[String(s)];
@@ -2184,9 +2184,10 @@
           const dayLog = state.habitLogs[dateStr] || {};
           state.habits.forEach(habit => {
             if (habit.type !== 'tiered') return;
+            const unit = getHabitUnit(habit);
+            if (!isTimeUnit(unit)) return;
             const entry = dayLog[habit.id];
             const completed = Array.isArray(entry?.completedStages) ? entry.completedStages.slice().sort((a, b) => a - b) : [];
-            const unit = getHabitUnit(habit);
             completed.forEach(stage => {
               const span = entry?.stageTimes?.[String(stage)] || null;
               items.push({
@@ -2907,12 +2908,12 @@
           showToast(`已取消「${habit.name} ${stageNum}${u}」`);
         } else {
           const nextCompleted = dayStages.filter(s => s <= stageNum);
-          // Auto-record default HH:MM—HH:MM span for newly completed stages
+          // Auto-record default HH:MM—HH:MM span only for time-unit habits (min/分钟)
           const newlyAdded = nextCompleted.filter(s => !current.includes(s));
-          newlyAdded.forEach(s => {
-            if (!stageTimes[String(s)]) {
-              let dur = 10;
-              if (isTimed) {
+          if (isTimed) {
+            newlyAdded.forEach(s => {
+              if (!stageTimes[String(s)]) {
+                let dur = 10;
                 if (habit.timeMode === 'additive') {
                   dur = Number(s);
                 } else {
@@ -2920,16 +2921,17 @@
                   const prevVal = idx > 0 ? dayStages[idx - 1] : 0;
                   dur = Math.max(1, Number(s) - Number(prevVal));
                 }
+                stageTimes[String(s)] = computeDefaultSpan(dur);
               }
-              stageTimes[String(s)] = computeDefaultSpan(dur);
-            }
-          });
-          dayLog[habitId] = { completedStages: nextCompleted, stageTimes };
+            });
+          }
+          dayLog[habitId] = isTimed ? { completedStages: nextCompleted, stageTimes } : { completedStages: nextCompleted };
           const nextStage = dayStages.find(s => !nextCompleted.includes(s));
-          const spanTxt = formatSpanLabel(stageTimes[String(stageNum)]);
+          const spanTxt = isTimed ? formatSpanLabel(stageTimes[String(stageNum)]) : '';
+          const spanSuffix = spanTxt ? `(${spanTxt})` : '';
           showToast(nextStage
-            ? `已完成「${habit.name} ${stageNum}${u}」(${spanTxt})，下一目标 ${nextStage}${u}`
-            : `已完成「${habit.name} ${stageNum}${u}」(${spanTxt})！`);
+            ? `已完成「${habit.name} ${stageNum}${u}」${spanSuffix}，下一目标 ${nextStage}${u}`
+            : `已完成「${habit.name} ${stageNum}${u}」${spanSuffix}！`);
         }
         saveState();
         renderAll();
